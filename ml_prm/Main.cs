@@ -1,4 +1,4 @@
-using ABI_RC.Core.Util.AssetFiltering;
+//using ABI_RC.Core.Util.AssetFiltering;
 using System;
 using System.Collections;
 
@@ -21,9 +21,9 @@ namespace ml_prm
 
         public override void OnLateInitializeMelon()
         {
-            ModUi.Init();
+            MenuUI.Init();
             MelonLoader.MelonCoroutines.Start(WaitForRootLogic());
-            MelonLoader.MelonCoroutines.Start(WaitForWhitelist());
+            //MelonLoader.MelonCoroutines.Start(WaitForWhitelist());
         }
 
         IEnumerator WaitForRootLogic()
@@ -36,13 +36,13 @@ namespace ml_prm
             m_soundManager.LoadSounds();
         }
 
-        IEnumerator WaitForWhitelist()
-        {
-            // Whitelist the toggle script
-            while(SharedFilter.LocalComponentWhitelist == null)
-                yield return null;
-            SharedFilter.LocalComponentWhitelist.Add(typeof(RagdollToggle));
-        }
+        //IEnumerator WaitForWhitelist()
+        //{
+        //    // Whitelist the toggle script
+        //    while(SharedFilter.LocalComponentWhitelist == null)
+        //        yield return null;
+        //    SharedFilter.LocalComponentWhitelist.Add(typeof(RagdollToggle));
+        //}
 
         public override void OnDeinitializeMelon()
         {

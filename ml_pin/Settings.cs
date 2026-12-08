@@ -1,4 +1,3 @@
-using ABI_RC.Core.InteractionSystem;
 using System;
 using System.Collections.Generic;
 
@@ -32,19 +31,20 @@ namespace ml_pin
             FriendsAlways
         };
 
-        public static NotificationType NotifyType { get; private set; } = NotificationType.All;
-        public static float Volume { get; private set; } = 1.0f;
-        public static bool Delay { get; private set; } = true;
-        public static bool NotifyInPublic { get; private set; } = true;
-        public static bool NotifyInFriends { get; private set; } = true;
-        public static bool NotifyInPrivate { get; private set; } = true;
-        public static bool FriendsAlways { get; private set; } = false;
-
+        static bool ms_ready = false;
         static MelonLoader.MelonPreferences_Category ms_category = null;
         static List<MelonLoader.MelonPreferences_Entry> ms_entries = null;
 
+        static NotificationType ms_notifyType = NotificationType.All;
+        static int ms_volume = 100;
+        static bool ms_delay = true;
+        static bool ms_notifyInPublic = true;
+        static bool ms_notifyInFriends = true;
+        static bool ms_notifyInPrivate = true;
+        static bool ms_friendsAlways = true;
+
         public static readonly SettingEvent<NotificationType> OnNotifyTypeChanged = new SettingEvent<NotificationType>();
-        public static readonly SettingEvent<float> OnVolumeChanged = new SettingEvent<float>();
+        public static readonly SettingEvent<int> OnVolumeChanged = new SettingEvent<int>();
         public static readonly SettingEvent<bool> OnDelayChange = new SettingEvent<bool>();
         public static readonly SettingEvent<bool> OnNotifyInPublicChanged = new SettingEvent<bool>();
         public static readonly SettingEvent<bool> OnNotifyInFriendsChanged = new SettingEvent<bool>();
@@ -53,162 +53,113 @@ namespace ml_pin
 
         internal static void Init()
         {
-            ms_category = MelonLoader.MelonPreferences.CreateCategory("PIN", null, true);
+            if(ms_ready)
+                return;
+
+            ms_category = MelonLoader.MelonPreferences.CreateCategory("PlayersInstanceNotifier", null, true);
 
             ms_entries = new List<MelonLoader.MelonPreferences_Entry>()
             {
-                ms_category.CreateEntry(ModSetting.NotifyType.ToString(), (int)NotifyType),
-                ms_category.CreateEntry(ModSetting.Volume.ToString(), (int)(Volume * 100f)),
-                ms_category.CreateEntry(ModSetting.Delay.ToString(), Delay),
-                ms_category.CreateEntry(ModSetting.NotifyInPublic.ToString(), NotifyInPublic),
-                ms_category.CreateEntry(ModSetting.NotifyInFriends.ToString(), NotifyInFriends),
-                ms_category.CreateEntry(ModSetting.NotifyInPrivate.ToString(), NotifyInPrivate),
-                ms_category.CreateEntry(ModSetting.FriendsAlways.ToString(), FriendsAlways),
+                ms_category.CreateEntry(ModSetting.NotifyType.ToString(), ms_notifyType),
+                ms_category.CreateEntry(ModSetting.Volume.ToString(), ms_volume),
+                ms_category.CreateEntry(ModSetting.Delay.ToString(), ms_delay),
+                ms_category.CreateEntry(ModSetting.NotifyInPublic.ToString(), ms_notifyInPublic),
+                ms_category.CreateEntry(ModSetting.NotifyInFriends.ToString(), ms_notifyInFriends),
+                ms_category.CreateEntry(ModSetting.NotifyInPrivate.ToString(), ms_notifyInPrivate),
+                ms_category.CreateEntry(ModSetting.FriendsAlways.ToString(), ms_friendsAlways),
             };
 
-            NotifyType = (NotificationType)(int)ms_entries[(int)ModSetting.NotifyType].BoxedValue;
-            Volume = (int)ms_entries[(int)ModSetting.Volume].BoxedValue * 0.01f;
-            Delay = (bool)ms_entries[(int)ModSetting.Delay].BoxedValue;
-            NotifyInPublic = (bool)ms_entries[(int)ModSetting.NotifyInPublic].BoxedValue;
-            NotifyInFriends = (bool)ms_entries[(int)ModSetting.NotifyInFriends].BoxedValue;
-            NotifyInPrivate = (bool)ms_entries[(int)ModSetting.NotifyInPrivate].BoxedValue;
-            FriendsAlways = (bool)ms_entries[(int)ModSetting.FriendsAlways].BoxedValue;
+            ms_notifyType = (NotificationType)ms_entries[(int)ModSetting.NotifyType].BoxedValue;
+            ms_volume = Math.Clamp((int)ms_entries[(int)ModSetting.Volume].BoxedValue, 0, 100);
+            ms_delay = (bool)ms_entries[(int)ModSetting.Delay].BoxedValue;
+            ms_notifyInPublic = (bool)ms_entries[(int)ModSetting.NotifyInPublic].BoxedValue;
+            ms_notifyInFriends = (bool)ms_entries[(int)ModSetting.NotifyInFriends].BoxedValue;
+            ms_notifyInPrivate = (bool)ms_entries[(int)ModSetting.NotifyInPrivate].BoxedValue;
+            ms_friendsAlways = (bool)ms_entries[(int)ModSetting.FriendsAlways].BoxedValue;
 
-            MelonLoader.MelonCoroutines.Start(WaitMainMenuUi());
+            ms_ready = true;
         }
 
-        static System.Collections.IEnumerator WaitMainMenuUi()
+        static void UpdateEntry<T>(ModSetting p_setting, T p_value)
         {
-            while(ViewManager.Instance == null)
-                yield return null;
-            while(ViewManager.Instance.cohtmlView == null)
-                yield return null;
-            while(ViewManager.Instance.cohtmlView.Listener == null)
-                yield return null;
-
-            ViewManager.Instance.cohtmlView.Listener.ReadyForBindings += () =>
-            {
-                ViewManager.Instance.cohtmlView.View.BindCall("OnToggleUpdate_" + ms_category.Identifier, new Action<string, string>(OnToggleUpdate));
-                ViewManager.Instance.cohtmlView.View.BindCall("OnSliderUpdate_" + ms_category.Identifier, new Action<string, string>(OnSliderUpdate));
-                ViewManager.Instance.cohtmlView.View.BindCall("OnDropdownUpdate_" + ms_category.Identifier, new Action<string, string>(OnDropdownUpdate));
-            };
-            ViewManager.Instance.cohtmlView.Listener.FinishLoad += (_) =>
-            {
-                ViewManager.Instance.cohtmlView.View.ExecuteScript(ResourcesHandler.GetEmbeddedResource("mods_extension.js"));
-                ViewManager.Instance.cohtmlView.View.ExecuteScript(ResourcesHandler.GetEmbeddedResource("mod_menu.js"));
-                MelonLoader.MelonCoroutines.Start(UpdateMenuSettings());
-            };
+            if(ms_entries != null)
+                ms_entries[(int)p_setting].BoxedValue = p_value;
         }
 
-        static System.Collections.IEnumerator UpdateMenuSettings()
+        public static NotificationType NotifyType
         {
-            while(!ViewManager.Instance.IsReady || !ViewManager.Instance.IsViewShown)
-                yield return null;
-
-            foreach(var l_entry in ms_entries)
-                ViewManager.Instance.cohtmlView.View.TriggerEvent("updateModSetting", ms_category.Identifier, l_entry.DisplayName, l_entry.GetValueAsString());
-        }
-
-        static void OnToggleUpdate(string p_name, string p_value)
-        {
-            try
+            get => ms_notifyType;
+            set
             {
-                if(Enum.TryParse(p_name, out ModSetting l_setting) && bool.TryParse(p_value, out bool l_value))
-                {
-                    switch(l_setting)
-                    {
-                        case ModSetting.Delay:
-                        {
-                            Delay = l_value;
-                            OnDelayChange.Invoke(Delay);
-                        }
-                        break;
-
-                        case ModSetting.NotifyInPublic:
-                        {
-                            NotifyInPublic = l_value;
-                            OnNotifyInPublicChanged.Invoke(NotifyInPublic);
-                        }
-                        break;
-
-                        case ModSetting.NotifyInFriends:
-                        {
-                            NotifyInFriends = l_value;
-                            OnNotifyInFriendsChanged.Invoke(NotifyInFriends);
-                        }
-                        break;
-
-                        case ModSetting.NotifyInPrivate:
-                        {
-                            NotifyInPrivate = l_value;
-                            OnNotifyInPrivateChanged.Invoke(NotifyInPrivate);
-                        }
-                        break;
-
-                        case ModSetting.FriendsAlways:
-                        {
-                            FriendsAlways = l_value;
-                            OnFriendsAlwaysChanged.Invoke(FriendsAlways);
-                        }
-                        break;
-                    }
-
-                    ms_entries[(int)l_setting].BoxedValue = l_value;
-                }
-            }
-            catch(Exception e)
-            {
-                MelonLoader.MelonLogger.Error(e);
+                ms_notifyType = value;
+                OnNotifyTypeChanged.Invoke(ms_notifyType);
+                UpdateEntry(ModSetting.NotifyType, ms_notifyType);
             }
         }
 
-        static void OnSliderUpdate(string p_name, string p_value)
+        public static int Volume
         {
-            try
+            get => ms_volume;
+            set
             {
-                if(Enum.TryParse(p_name, out ModSetting l_setting) && int.TryParse(p_value, out int l_value))
-                {
-                    switch(l_setting)
-                    {
-                        case ModSetting.Volume:
-                        {
-                            Volume = l_value * 0.01f;
-                            OnVolumeChanged.Invoke(Volume);
-                        }
-                        break;
-                    }
-
-                    ms_entries[(int)l_setting].BoxedValue = l_value;
-                }
-            }
-            catch(Exception e)
-            {
-                MelonLoader.MelonLogger.Error(e);
+                ms_volume = Math.Clamp(value, 0, 100);
+                OnVolumeChanged.Invoke(ms_volume);
+                UpdateEntry(ModSetting.Volume, ms_volume);
             }
         }
 
-        static void OnDropdownUpdate(string p_name, string p_value)
+        public static bool Delay
         {
-            try
+            get => ms_delay;
+            set
             {
-                if(Enum.TryParse(p_name, out ModSetting l_setting) && int.TryParse(p_value, out int l_value))
-                {
-                    switch(l_setting)
-                    {
-                        case ModSetting.NotifyType:
-                        {
-                            NotifyType = (NotificationType)l_value;
-                            OnNotifyTypeChanged.Invoke(NotifyType);
-                        }
-                        break;
-                    }
-
-                    ms_entries[(int)l_setting].BoxedValue = l_value;
-                }
+                ms_delay = value;
+                OnDelayChange.Invoke(ms_delay);
+                UpdateEntry(ModSetting.Delay, ms_delay);
             }
-            catch(Exception e)
+        }
+
+        public static bool NotifyInPublic
+        {
+            get => ms_notifyInPublic;
+            set
             {
-                MelonLoader.MelonLogger.Error(e);
+                ms_notifyInPublic = value;
+                OnNotifyInPublicChanged.Invoke(ms_notifyInPublic);
+                UpdateEntry(ModSetting.NotifyInPublic, ms_notifyInPublic);
+            }
+        }
+
+        public static bool NotifyInFriends
+        {
+            get => ms_notifyInFriends;
+            set
+            {
+                ms_notifyInFriends = value;
+                OnNotifyInFriendsChanged.Invoke(ms_notifyInFriends);
+                UpdateEntry(ModSetting.NotifyInFriends, ms_notifyInFriends);
+            }
+        }
+
+        public static bool NotifyInPrivate
+        {
+            get => ms_notifyInPrivate;
+            set
+            {
+                ms_notifyInPrivate = value;
+                OnNotifyInPrivateChanged.Invoke(ms_notifyInPrivate);
+                UpdateEntry(ModSetting.NotifyInPrivate, ms_notifyInPrivate);
+            }
+        }
+
+        public static bool FriendsAlways
+        {
+            get => ms_friendsAlways;
+            set
+            {
+                ms_friendsAlways = value;
+                OnFriendsAlwaysChanged.Invoke(ms_friendsAlways);
+                UpdateEntry(ModSetting.FriendsAlways, ms_friendsAlways);
             }
         }
     }

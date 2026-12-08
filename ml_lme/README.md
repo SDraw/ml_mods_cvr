@@ -11,7 +11,7 @@ This mod allows you to use your Leap Motion controller for hands and fingers tra
 
 # Usage
 ## Settings
-Available mod's settings in `Settings - Implementation - Leap Motion Tracking`:
+Available mod's settings in `Quick menu - Leap Motion Tracking tab`:
 * **Enable tracking:** enables/disables hands tracking from Leap Motion data, disabled by default.
 * **Tracking mode:** sets Leap Motion tracking mode, available values: `Screentop`, `Desktop` (by default), `HMD`.
 * **Desktop offset X/Y/Z:** offset position for body attachment, (0, -45, 30) by default.
@@ -25,5 +25,3 @@ Available mod's settings in `Settings - Implementation - Leap Motion Tracking`:
 * **Recognize gestures:** sets avatar gestures (fist, gun, rock'n'roll and etc.) based on current fingers pose; `false` by default.
 * **Interact gesture threadhold:** activation limit for interaction based on hand gesture; 80 by default.
 * **Grip gesture threadhold:** activation limit for grip based on hand gesture; 40 by default.
-* **Filter humanoid limits:** Limits fingers rotations to be valid for Unity's Mechanim; `true` by default
-  * Note: Enabling this option ensures that visual representation of your fingers will be same for you and remote players, but it cancels out additional finger segments rotations that can be better visually in some cases.

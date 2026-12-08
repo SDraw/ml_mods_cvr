@@ -7,7 +7,7 @@
     <Authors>SDraw</Authors>
     <Company>SDraw</Company>
     <Product>PlayersInstanceNotifier</Product>
-    <Version>1.1.3</Version>
+    <Version>1.2.0</Version>
     <AssemblyName>PlayersInstanceNotifier</AssemblyName>
   </PropertyGroup>
 
@@ -19,17 +19,15 @@
   <ItemGroup>
     <None Remove="resources/Chime.wav" />
     <None Remove="resources/DoorClose.wav" />
-    <None Remove="resources/mod_menu.js" />
+    <None Remove="resources\icons\pin_filter.png" />
+    <None Remove="resources\icons\pin_notify.png" />
   </ItemGroup>
 
   <ItemGroup>
     <EmbeddedResource Include="resources/Chime.wav" />
     <EmbeddedResource Include="resources/DoorClose.wav" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <EmbeddedResource Include="../js/mods_extension.js" Link="resources/mods_extension.js" />
-    <EmbeddedResource Include="resources/mod_menu.js" />
+    <EmbeddedResource Include="resources\icons\pin_filter.png" />
+    <EmbeddedResource Include="resources\icons\pin_notify.png" />
   </ItemGroup>
 
   <ItemGroup>
@@ -40,16 +38,6 @@
     </Reference>
     <Reference Include="Assembly-CSharp">
       <HintPath>$(CVRPath)/ChilloutVR_Data/Managed/Assembly-CSharp.dll</HintPath>
-      <Private>false</Private>
-      <SpecificVersion>false</SpecificVersion>
-    </Reference>
-    <Reference Include="cohtml.Net">
-      <HintPath>$(CVRPath)/ChilloutVR_Data/Managed/cohtml.Net.dll</HintPath>
-      <Private>false</Private>
-      <SpecificVersion>false</SpecificVersion>
-    </Reference>
-    <Reference Include="Cohtml.Runtime">
-      <HintPath>$(CVRPath)/ChilloutVR_Data/Managed/Cohtml.Runtime.dll</HintPath>
       <Private>false</Private>
       <SpecificVersion>false</SpecificVersion>
     </Reference>

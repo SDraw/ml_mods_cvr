@@ -247,7 +247,7 @@ namespace ml_lme
                     }
                 }
 
-                if(Settings.MechanimFilter && (m_hips != null))
+                if(m_hips != null)
                 {
                     // Yoinked from IKSystem.OnPostSolverUpdateGeneral
                     Vector3 l_pos = m_hips.position;

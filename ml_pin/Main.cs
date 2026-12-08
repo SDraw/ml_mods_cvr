@@ -13,12 +13,13 @@ namespace ml_pin
 
         public override void OnInitializeMelon()
         {
-            ResourcesHandler.ExtractAudioResources();
+            Settings.Init();
+            ResourcesHandler.ExtractAudio();
         }
 
         public override void OnLateInitializeMelon()
         {
-            Settings.Init();
+            ResourcesHandler.ExtractAudio();
             MelonLoader.MelonCoroutines.Start(WaitForInstances());
         }
 
@@ -26,6 +27,8 @@ namespace ml_pin
         {
             if(InterfaceAudio.Instance == null)
                 yield return null;
+
+            MenuUI.Init();
 
             m_soundManager = new SoundManager();
             m_soundManager.LoadSounds();

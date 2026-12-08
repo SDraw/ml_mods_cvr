@@ -3,14 +3,13 @@ This mod turns player's avatar into ragdoll puppet.
 
 # Installation
 * Install [latest MelonLoader](https://github.com/LavaGang/MelonLoader)
-* Install [BTKUILib](https://github.com/BTK-Development/BTKUILib)
 * Get [latest release DLL](../../../releases/latest):
   * Put `PlayerRagdollMod.dll` in `Mods` folder of game
   
 # Usage
 * Press `R` to turn into ragdoll and back.
 
-Optional mod's settings page with [BTKUILib](https://github.com/BTK-Development/BTKUILib):
+Available mod's settings in `Quick menu - Player Ragdoll Mod tab`:
 * **Switch ragdoll:** turns into ragdoll state and back, made for VR usage primarily.
   * Note: You can't ragdoll in chairs.
 * **Use hotkey:** enables/disables ragdoll state switch with `R` key; `true` by default.
@@ -23,14 +22,10 @@ Optional mod's settings page with [BTKUILib](https://github.com/BTK-Development/
   * Note: Forcibly disabled in worlds that don't allow flight.
 * **Bounciness:** enables/disable bounce force of ragdoll; `false` by default.
   * Note: Forcibly disabled in worlds that don't allow flight.
-* **View direction velocity:** apply velocity to camera view direction instead of player movement direction; `false` by default.
-  * Note: Forcibly disabled in worlds that don't allow flight.
 * **Jump recover:** enables recovering from ragdoll state by jumping; `false` by default.
 * **Buoyancy:** enables floating in fluid volumes; `true` by default.
   * Note: Forcibly enabled in worlds that don't allow flight.
 * **Fall damage:** enables ragdoll when falling from specific height; `true` by default.
-* **Grab attaching:** enables attaching of ragdolled body parts to pointers with `grab` type of avatars, props and world(s); `false` by default.
-  * Note: Can lead to unpredictable physics behaviour in some cases.
 * **Impact sounds:** enables collision sound effects of ragdolled body parts; `true` by default.
   * Note: Sounds can be replaced in `(game_folder)/UserData/PlayerRagdollMod` folder.
 * **Velocity multiplier:** velocity force multiplier based on player's movement direction; `2.0` by default.
@@ -48,7 +43,7 @@ Optional mod's settings in [UIExpansionKit](https://github.com/ddakebono/Chillou
 * **Hotkey:** system key that is used to switch ragdoll state; `R` by default.
 
 Available additional parameters for AAS animator:
-* **`Ragdolled`:** defines current ragdoll state; boolean.
+* **`Ragdolled`:** defines current ragdoll state.
   * Note: Can be set as local-only (not synced) if starts with `#` character.
   
 # World restriction

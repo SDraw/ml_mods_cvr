@@ -1,10 +1,10 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
     <Platforms>x64</Platforms>
     <PackageId>LeapMotionExtension</PackageId>
-    <Version>1.6.5</Version>
+    <Version>1.7.0</Version>
     <Authors>SDraw</Authors>
     <Company>SDraw</Company>
     <Product>LeapMotionExtension</Product>
@@ -26,13 +26,15 @@
     <None Remove="LeapMotionExtension.json" />
     <None Remove="resources/leapmotion_controller.asset" />
     <None Remove="resources/leapmotion_hands.asset" />
-    <None Remove="resources/mod_menu.js" />
+    <None Remove="resources\icons\lm_icon.png" />
+    <None Remove="resources\icons\lm_orientation.png" />
   </ItemGroup>
   
   <ItemGroup>
     <EmbeddedResource Include="resources/leapmotion_controller.asset" />
     <EmbeddedResource Include="resources/leapmotion_hands.asset" />
-    <EmbeddedResource Include="resources/mod_menu.js" />
+    <EmbeddedResource Include="resources\icons\lm_icon.png" />
+    <EmbeddedResource Include="resources\icons\lm_orientation.png" />
     <EmbeddedResource Include="vendor/LeapSDK/lib/x64/LeapC.dll">
       <Link>resources/LeapC.dll</Link>
     </EmbeddedResource>
@@ -51,16 +53,6 @@
     </Reference>
     <Reference Include="Assembly-CSharp-firstpass">
       <HintPath>$(CVRPath)/ChilloutVR_Data/Managed/Assembly-CSharp-firstpass.dll</HintPath>
-      <Private>false</Private>
-      <SpecificVersion>false</SpecificVersion>
-    </Reference>
-    <Reference Include="cohtml.Net">
-      <HintPath>$(CVRPath)/ChilloutVR_Data/Managed/cohtml.Net.dll</HintPath>
-      <Private>false</Private>
-      <SpecificVersion>false</SpecificVersion>
-    </Reference>
-    <Reference Include="Cohtml.Runtime">
-      <HintPath>$(CVRPath)/ChilloutVR_Data/Managed/Cohtml.Runtime.dll</HintPath>
       <Private>false</Private>
       <SpecificVersion>false</SpecificVersion>
     </Reference>
@@ -103,10 +95,6 @@
   
   <ItemGroup>
     <Folder Include="vendor/LeapCSharp/" />
-  </ItemGroup>
-  
-  <ItemGroup>
-    <EmbeddedResource Include="../js/mods_extension.js" Link="resources/mods_extension.js" />
   </ItemGroup>
 
   <Target Name="PostBuild" AfterTargets="PostBuildEvent">

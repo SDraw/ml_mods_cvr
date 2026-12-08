@@ -7,7 +7,7 @@
     <Authors>SDraw</Authors>
     <Company>SDraw</Company>
     <Product>PlayerMovementCopycat</Product>
-    <Version>1.1.4</Version>
+    <Version>1.2.0</Version>
     <AssemblyName>PlayerMovementCopycat</AssemblyName>
   </PropertyGroup>
 
@@ -21,13 +21,11 @@
   </Target>
 
   <ItemGroup>
-    <None Remove="resources/dancing.png" />
-    <None Remove="resources/dancing_on.png" />
+    <None Remove="resources\pmc_dance.png" />
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="resources/dancing.png" />
-    <EmbeddedResource Include="resources/dancing_on.png" />
+    <EmbeddedResource Include="resources\icons\pmc_dance.png" />
   </ItemGroup>
 
   <ItemGroup>
@@ -43,11 +41,6 @@
     </Reference>
     <Reference Include="Assembly-CSharp-firstpass">
       <HintPath>$(CVRPath)/ChilloutVR_Data/Managed/Assembly-CSharp-firstpass.dll</HintPath>
-      <Private>false</Private>
-      <SpecificVersion>false</SpecificVersion>
-    </Reference>
-    <Reference Include="BTKUILib">
-      <HintPath>$(CVRPath)/Mods/BTKUILib.dll</HintPath>
       <Private>false</Private>
       <SpecificVersion>false</SpecificVersion>
     </Reference>

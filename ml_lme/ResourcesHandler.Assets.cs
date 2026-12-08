@@ -5,10 +5,8 @@ using UnityEngine;
 
 namespace ml_lme
 {
-    static class AssetsHandler
+    internal static partial class ResourcesHandler
     {
-        readonly static string ms_namespace = typeof(AssetsHandler).Namespace;
-
         static readonly List<string> ms_assets = new List<string>()
         {
             "leapmotion_controller.asset",
@@ -18,7 +16,7 @@ namespace ml_lme
         static readonly Dictionary<string, AssetBundle> ms_loadedAssets = new Dictionary<string, AssetBundle>();
         static readonly Dictionary<string, GameObject> ms_loadedObjects = new Dictionary<string, GameObject>();
 
-        public static void Load()
+        internal static void LoadAssets()
         {
             Assembly l_assembly = Assembly.GetExecutingAssembly();
 
@@ -80,7 +78,7 @@ namespace ml_lme
             return l_result;
         }
 
-        public static void Unload()
+        internal static void UnloadAssets()
         {
             foreach(var l_pair in ms_loadedAssets)
                 Object.Destroy(l_pair.Value);

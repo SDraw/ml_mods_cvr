@@ -22,5 +22,7 @@ Available parameters for avatar's animator:
 * `IndexLeftTrackpadAxis-y`, `IndexRightTrackpadAxis-y`: in [-1;1] range as float; -1, 0, 1 as integer
   * **Note:** -1 corresponds to bottom edge of trackpad, 0 - center, 1 - top edge
   
+Parameters can be set as local-only if start with `#`.
+  
 # Notes
 Even that mod was made primarily for Index controllers, there are no restrictions of using new input actions for other type of controllers or controls.

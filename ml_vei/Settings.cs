@@ -1,4 +1,3 @@
-using ABI_RC.Core.InteractionSystem;
 using System;
 using System.Collections.Generic;
 
@@ -27,12 +26,13 @@ namespace ml_vei
             Trigger
         }
 
-        public static bool Gestures { get; private set; } = true;
-        public static bool GripTrigger { get; private set; } = true;
-        public static PriorityAxis AxisPriority { get; private set; } = PriorityAxis.Grip;
-
+        static bool ms_ready = false;
         static MelonLoader.MelonPreferences_Category ms_category = null;
         static List<MelonLoader.MelonPreferences_Entry> ms_entries = null;
+
+        static bool ms_gestures = true;
+        static bool ms_gripTrigger = true;
+        static PriorityAxis ms_axisPriority = PriorityAxis.Grip;
 
         public static readonly SettingEvent<bool> OnGesturesChanged = new SettingEvent<bool>();
         public static readonly SettingEvent<bool> OnGripTriggerChanged = new SettingEvent<bool>();
@@ -40,107 +40,61 @@ namespace ml_vei
 
         internal static void Init()
         {
-            ms_category = MelonLoader.MelonPreferences.CreateCategory("VEI", null, true);
+            if(ms_ready)
+                return;
+
+            ms_category = MelonLoader.MelonPreferences.CreateCategory("ViveExtendedInput", null, true);
 
             ms_entries = new List<MelonLoader.MelonPreferences_Entry>()
             {
-                ms_category.CreateEntry(ModSetting.Gestures.ToString(), Gestures),
-                ms_category.CreateEntry(ModSetting.GripTrigger.ToString(), GripTrigger),
-                ms_category.CreateEntry(ModSetting.AxisPriority.ToString(), (int)AxisPriority),
+                ms_category.CreateEntry(ModSetting.Gestures.ToString(), ms_gestures),
+                ms_category.CreateEntry(ModSetting.GripTrigger.ToString(), ms_gripTrigger),
+                ms_category.CreateEntry(ModSetting.AxisPriority.ToString(), ms_axisPriority),
             };
 
-            Gestures = (bool)ms_entries[(int)ModSetting.Gestures].BoxedValue;
-            GripTrigger = (bool)ms_entries[(int)ModSetting.GripTrigger].BoxedValue;
-            AxisPriority = (PriorityAxis)(int)ms_entries[(int)ModSetting.AxisPriority].BoxedValue;
+            ms_gestures = (bool)ms_entries[(int)ModSetting.Gestures].BoxedValue;
+            ms_gripTrigger = (bool)ms_entries[(int)ModSetting.GripTrigger].BoxedValue;
+            ms_axisPriority = (PriorityAxis)ms_entries[(int)ModSetting.AxisPriority].BoxedValue;
 
-            MelonLoader.MelonCoroutines.Start(WaitMainMenuUi());
+            ms_ready = true;
         }
 
-        static System.Collections.IEnumerator WaitMainMenuUi()
+        static void UpdateEntry<T>(ModSetting p_setting, T p_value)
         {
-            while(ViewManager.Instance == null)
-                yield return null;
-            while(ViewManager.Instance.cohtmlView == null)
-                yield return null;
-            while(ViewManager.Instance.cohtmlView.Listener == null)
-                yield return null;
-
-            ViewManager.Instance.cohtmlView.Listener.ReadyForBindings += () =>
-            {
-                ViewManager.Instance.cohtmlView.View.BindCall("OnToggleUpdate_" + ms_category.Identifier, new Action<string, string>(OnToggleUpdate));
-                ViewManager.Instance.cohtmlView.View.BindCall("OnDropdownUpdate_" + ms_category.Identifier, new Action<string, string>(OnDropdownUpdate));
-            };
-            ViewManager.Instance.cohtmlView.Listener.FinishLoad += (_) =>
-            {
-                ViewManager.Instance.cohtmlView.View.ExecuteScript(ResourcesHandler.GetEmbeddedResource("mods_extension.js"));
-                ViewManager.Instance.cohtmlView.View.ExecuteScript(ResourcesHandler.GetEmbeddedResource("mod_menu.js"));
-                MelonLoader.MelonCoroutines.Start(UpdateMenuSettings());
-            };
+            if(ms_entries != null)
+                ms_entries[(int)p_setting].BoxedValue = p_value;
         }
 
-        static System.Collections.IEnumerator UpdateMenuSettings()
+        public static bool Gestures
         {
-            while(!ViewManager.Instance.IsReady || !ViewManager.Instance.IsViewShown)
-                yield return null;
-
-            foreach(var l_entry in ms_entries)
-                ViewManager.Instance.cohtmlView.View.TriggerEvent("updateModSetting", ms_category.Identifier, l_entry.DisplayName, l_entry.GetValueAsString());
-        }
-
-        static void OnToggleUpdate(string p_name, string p_value)
-        {
-            try
+            get => ms_gestures;
+            set
             {
-                if(Enum.TryParse(p_name, out ModSetting l_setting) && bool.TryParse(p_value,out bool l_value))
-                {
-                    switch(l_setting)
-                    {
-                        case ModSetting.Gestures:
-                        {
-                            Gestures = l_value;
-                            OnGesturesChanged.Invoke(Gestures);
-                        }
-                        break;
-
-                        case ModSetting.GripTrigger:
-                        {
-                            GripTrigger = l_value;
-                            OnGripTriggerChanged.Invoke(GripTrigger);
-                        }
-                        break;
-                    }
-
-                    ms_entries[(int)l_setting].BoxedValue = l_value;
-                }
-            }
-            catch(Exception e)
-            {
-                MelonLoader.MelonLogger.Error(e);
+                ms_gestures = value;
+                OnGesturesChanged.Invoke(ms_gestures);
+                UpdateEntry(ModSetting.Gestures, ms_gestures);
             }
         }
 
-        static void OnDropdownUpdate(string p_name, string p_value)
+        public static bool GripTrigger
         {
-            try
+            get => ms_gripTrigger;
+            set
             {
-                if(Enum.TryParse(p_name, out ModSetting l_setting) && int.TryParse(p_value, out int l_value))
-                {
-                    switch(l_setting)
-                    {
-                        case ModSetting.AxisPriority:
-                        {
-                            AxisPriority = (PriorityAxis)l_value;
-                            OnAxisPriorityChanged.Invoke(AxisPriority);
-                        }
-                        break;
-                    }
-
-                    ms_entries[(int)l_setting].BoxedValue = l_value;
-                }
+                ms_gripTrigger = value;
+                OnGripTriggerChanged.Invoke(ms_gripTrigger);
+                UpdateEntry(ModSetting.GripTrigger, ms_gripTrigger);
             }
-            catch(Exception e)
+        }
+
+        public static PriorityAxis AxisPriority
+        {
+            get => ms_axisPriority;
+            set
             {
-                MelonLoader.MelonLogger.Error(e);
+                ms_axisPriority = value;
+                OnAxisPriorityChanged.Invoke(ms_axisPriority);
+                UpdateEntry(ModSetting.AxisPriority, ms_axisPriority);
             }
         }
     }

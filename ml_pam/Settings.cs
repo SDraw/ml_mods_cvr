@@ -1,4 +1,3 @@
-using ABI_RC.Core.InteractionSystem;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -32,16 +31,17 @@ namespace ml_pam
             Both
         }
 
-        public static bool Enabled { get; private set; } = true;
-        public static float GrabOffset { get; private set; } = 0.5f;
-        public static LeadHand LeadingHand { get; private set; } = LeadHand.Right;
-        public static bool HandsExtension { get; private set; } = true;
-        public static float ExtensionSpeed { get; private set; } = 10f;
-        public static KeyCode LeftHandKey { get; private set; } = KeyCode.Q;
-        public static KeyCode RightHandKey { get; private set; } = KeyCode.E;
-
+        static bool ms_ready = false;
         static MelonLoader.MelonPreferences_Category ms_category = null;
         static List<MelonLoader.MelonPreferences_Entry> ms_entries = null;
+
+        static bool ms_enabled = true;
+        static float ms_grabOffset = 0.5f;
+        static LeadHand ms_leadHand = LeadHand.Right;
+        static bool ms_handsExtension = true;
+        static float ms_extensionSpeed = 3f;
+        static KeyCode ms_leftHandKey = KeyCode.Q;
+        static KeyCode ms_rightHandKey = KeyCode.E;
 
         public static readonly SettingEvent<bool> OnEnabledChanged = new SettingEvent<bool>();
         public static readonly SettingEvent<float> OnGrabOffsetChanged = new SettingEvent<float>();
@@ -53,73 +53,50 @@ namespace ml_pam
 
         internal static void Init()
         {
-            ms_category = MelonLoader.MelonPreferences.CreateCategory("PAM", "Pickup Arm Movement");
+            if(ms_ready)
+                return;
+
+            ms_category = MelonLoader.MelonPreferences.CreateCategory("PickupArmMovement", "Pickup Arm Movement");
 
             ms_entries = new List<MelonLoader.MelonPreferences_Entry>()
             {
-                ms_category.CreateEntry(ModSetting.Enabled.ToString(), Enabled, null, null, true),
-                ms_category.CreateEntry(ModSetting.GrabOffset.ToString(), (int)(GrabOffset * 100f), null, null, true),
-                ms_category.CreateEntry(ModSetting.LeadHand.ToString(), (int)LeadHand.Right, null, null, true),
-                ms_category.CreateEntry(ModSetting.HandsExtension.ToString(), HandsExtension, null, null, true),
-                ms_category.CreateEntry(ModSetting.ExtensionSpeed.ToString(), (int)ExtensionSpeed, null, null, true),
-                ms_category.CreateEntry(ModSetting.LeftHandKey.ToString(), LeftHandKey, "Left hand key"),
-                ms_category.CreateEntry(ModSetting.RightHandKey.ToString(), RightHandKey, "Right hand key")
+                ms_category.CreateEntry(ModSetting.Enabled.ToString(), ms_enabled, null, null, true),
+                ms_category.CreateEntry(ModSetting.GrabOffset.ToString(), ms_grabOffset, null, null, true),
+                ms_category.CreateEntry(ModSetting.LeadHand.ToString(), ms_leadHand, null, null, true),
+                ms_category.CreateEntry(ModSetting.HandsExtension.ToString(), ms_handsExtension, null, null, true),
+                ms_category.CreateEntry(ModSetting.ExtensionSpeed.ToString(), ms_extensionSpeed, null, null, true),
+                ms_category.CreateEntry(ModSetting.LeftHandKey.ToString(), ms_leftHandKey, "Left hand key"),
+                ms_category.CreateEntry(ModSetting.RightHandKey.ToString(), ms_rightHandKey, "Right hand key")
             };
 
             ms_entries[(int)ModSetting.LeftHandKey].OnEntryValueChangedUntyped.Subscribe(OnMelonSettingSave_LeftHandKey);
             ms_entries[(int)ModSetting.RightHandKey].OnEntryValueChangedUntyped.Subscribe(OnMelonSettingSave_RightHandKey);
 
-            Enabled = (bool)ms_entries[(int)ModSetting.Enabled].BoxedValue;
-            GrabOffset = (int)ms_entries[(int)ModSetting.GrabOffset].BoxedValue * 0.01f;
-            LeadingHand = (LeadHand)(int)ms_entries[(int)ModSetting.LeadHand].BoxedValue;
-            HandsExtension = (bool)ms_entries[(int)ModSetting.HandsExtension].BoxedValue;
-            ExtensionSpeed = Math.Clamp((int)ms_entries[(int)ModSetting.ExtensionSpeed].BoxedValue, 1f, 50f);
-            LeftHandKey = (KeyCode)ms_entries[(int)ModSetting.LeftHandKey].BoxedValue;
-            RightHandKey = (KeyCode)ms_entries[(int)ModSetting.RightHandKey].BoxedValue;
+            ms_enabled = (bool)ms_entries[(int)ModSetting.Enabled].BoxedValue;
+            ms_grabOffset = (float)ms_entries[(int)ModSetting.GrabOffset].BoxedValue;
+            ms_leadHand = (LeadHand)ms_entries[(int)ModSetting.LeadHand].BoxedValue;
+            ms_handsExtension = (bool)ms_entries[(int)ModSetting.HandsExtension].BoxedValue;
+            ms_extensionSpeed = Math.Clamp((float)ms_entries[(int)ModSetting.ExtensionSpeed].BoxedValue, 1f, 50f);
+            ms_leftHandKey = (KeyCode)ms_entries[(int)ModSetting.LeftHandKey].BoxedValue;
+            ms_rightHandKey = (KeyCode)ms_entries[(int)ModSetting.RightHandKey].BoxedValue;
 
-            MelonLoader.MelonCoroutines.Start(WaitMainMenuUi());
+            ms_ready = true;
         }
 
-        static System.Collections.IEnumerator WaitMainMenuUi()
+        static void UpdateEntry<T>(ModSetting p_setting, T p_value)
         {
-            while(ViewManager.Instance == null)
-                yield return null;
-            while(ViewManager.Instance.cohtmlView == null)
-                yield return null;
-            while(ViewManager.Instance.cohtmlView.Listener == null)
-                yield return null;
-
-            ViewManager.Instance.cohtmlView.Listener.ReadyForBindings += () =>
-            {
-
-                ViewManager.Instance.cohtmlView.View.BindCall("OnToggleUpdate_" + ms_category.Identifier, new Action<string, string>(OnToggleUpdate));
-                ViewManager.Instance.cohtmlView.View.BindCall("OnSliderUpdate_" + ms_category.Identifier, new Action<string, string>(OnSliderUpdate));
-                ViewManager.Instance.cohtmlView.View.BindCall("OnDropdownUpdate_" + ms_category.Identifier, new Action<string, string>(OnDropdownUpdate));
-            };
-            ViewManager.Instance.cohtmlView.Listener.FinishLoad += (_) =>
-            {
-                ViewManager.Instance.cohtmlView.View.ExecuteScript(ResourcesHandler.GetEmbeddedResources("mods_extension.js"));
-                ViewManager.Instance.cohtmlView.View.ExecuteScript(ResourcesHandler.GetEmbeddedResources("mod_menu.js"));
-                MelonLoader.MelonCoroutines.Start(UpdateMenuSettings());
-            };
+            if(ms_entries != null)
+                ms_entries[(int)p_setting].BoxedValue = p_value;
         }
 
-        static System.Collections.IEnumerator UpdateMenuSettings()
-        {
-            while(!ViewManager.Instance.IsReady || !ViewManager.Instance.IsViewShown)
-                yield return null;
-
-            foreach(var l_entry in ms_entries)
-                ViewManager.Instance.cohtmlView.View.TriggerEvent("updateModSetting", ms_category.Identifier, l_entry.DisplayName, l_entry.GetValueAsString());
-        }
-
+        // Controlable with Mowods or UIExtensionKit
         static void OnMelonSettingSave_LeftHandKey(object p_oldValue, object p_newValue)
         {
             try
             {
                 if(p_newValue is KeyCode code)
                 {
-                    LeftHandKey = code;
+                    ms_leftHandKey = code;
                     OnLeftHandKeyChanged.Invoke(LeftHandKey);
                 }
             }
@@ -129,13 +106,14 @@ namespace ml_pam
             }
         }
 
+        // Controlable with Mowods or UIExtensionKit
         static void OnMelonSettingSave_RightHandKey(object p_oldValue, object p_newValue)
         {
             try
             {
                 if(p_newValue is KeyCode code)
                 {
-                    RightHandKey = code;
+                    ms_rightHandKey = code;
                     OnRightHandKeyChanged.Invoke(RightHandKey);
                 }
             }
@@ -145,92 +123,81 @@ namespace ml_pam
             }
         }
 
-        static void OnToggleUpdate(string p_name, string p_value)
+        // Settings
+        public static bool Enabled
         {
-            try
+            get => ms_enabled;
+            set
             {
-                if(Enum.TryParse(p_name, out ModSetting l_setting) && bool.TryParse(p_value, out bool l_value))
-                {
-                    switch(l_setting)
-                    {
-                        case ModSetting.Enabled:
-                        {
-                            Enabled = l_value;
-                            OnEnabledChanged.Invoke(Enabled);
-                        }
-                        break;
-
-                        case ModSetting.HandsExtension:
-                        {
-                            HandsExtension = l_value;
-                            OnHandsExtensionChanged.Invoke(HandsExtension);
-                        }
-                        break;
-                    }
-
-                    ms_entries[(int)l_setting].BoxedValue = l_value;
-                }
-            }
-            catch(Exception e)
-            {
-                MelonLoader.MelonLogger.Error(e);
+                ms_enabled = value;
+                OnEnabledChanged.Invoke(ms_enabled);
+                UpdateEntry(ModSetting.Enabled, ms_enabled);
             }
         }
 
-        static void OnSliderUpdate(string p_name, string p_value)
+        public static float GrabOffset
         {
-            try
+            get => ms_grabOffset;
+            set
             {
-                if(Enum.TryParse(p_name, out ModSetting l_setting) && int.TryParse(p_value, out int l_value))
-                {
-                    switch(l_setting)
-                    {
-                        case ModSetting.GrabOffset:
-                        {
-                            GrabOffset = l_value * 0.01f;
-                            OnGrabOffsetChanged.Invoke(GrabOffset);
-                        }
-                        break;
-
-                        case ModSetting.ExtensionSpeed:
-                        {
-                            ExtensionSpeed = l_value;
-                            OnExtensionSpeedChanged.Invoke(ExtensionSpeed);
-                        }
-                        break;
-                    }
-
-                    ms_entries[(int)l_setting].BoxedValue = l_value;
-                }
-            }
-            catch(Exception e)
-            {
-                MelonLoader.MelonLogger.Error(e);
+                ms_grabOffset = value;
+                OnGrabOffsetChanged.Invoke(ms_grabOffset);
+                UpdateEntry(ModSetting.GrabOffset, ms_grabOffset);
             }
         }
 
-        static void OnDropdownUpdate(string p_name, string p_value)
+        public static LeadHand LeadingHand
         {
-            try
+            get => ms_leadHand;
+            set
             {
-                if(Enum.TryParse(p_name, out ModSetting l_setting) && int.TryParse(p_value, out int l_value))
-                {
-                    switch(l_setting)
-                    {
-                        case ModSetting.LeadHand:
-                        {
-                            LeadingHand = (LeadHand)l_value;
-                            OnLeadingHandChanged.Invoke(LeadingHand);
-                        }
-                        break;
-                    }
-
-                    ms_entries[(int)l_setting].BoxedValue = l_value;
-                }
+                ms_leadHand = value;
+                OnLeadingHandChanged.Invoke(ms_leadHand);
+                UpdateEntry(ModSetting.LeadHand, ms_leadHand);
             }
-            catch(Exception e)
+        }
+
+        public static bool HandsExtension
+        {
+            get => ms_handsExtension;
+            set
             {
-                MelonLoader.MelonLogger.Error(e);
+                ms_handsExtension = value;
+                OnHandsExtensionChanged.Invoke(ms_handsExtension);
+                UpdateEntry(ModSetting.HandsExtension, ms_handsExtension);
+            }
+        }
+
+        public static float ExtensionSpeed
+        {
+            get => ms_extensionSpeed;
+            set
+            {
+                ms_extensionSpeed = Mathf.Clamp(value, 1f, 50f);
+                OnExtensionSpeedChanged.Invoke(ms_extensionSpeed);
+                UpdateEntry(ModSetting.ExtensionSpeed, ms_extensionSpeed);
+            }
+        }
+
+        public static KeyCode LeftHandKey
+        {
+            get => ms_leftHandKey;
+            set
+            {
+                ms_leftHandKey = value;
+                OnLeftHandKeyChanged.Invoke(ms_leftHandKey);
+                UpdateEntry(ModSetting.LeftHandKey, ms_leftHandKey);
+            }
+        }
+
+        public static KeyCode RightHandKey
+        {
+            get => ms_rightHandKey;
+            set
+            {
+                ms_rightHandKey = value;
+                OnRightHandKeyChanged.Invoke(ms_rightHandKey);
+                UpdateEntry(ModSetting.RightHandKey, ms_rightHandKey);
             }
         }
     }

@@ -11,6 +11,8 @@ namespace ml_vpc
 
         public override void OnInitializeMelon()
         {
+            Settings.Init();
+
             HarmonyInstance.Patch(typeof(YoutubeDl).GetMethod("GetVideoMetaDataAsync", BindingFlags.Public | BindingFlags.Static),
                 new HarmonyLib.HarmonyMethod(typeof(VideoPlayerCookies).GetMethod(nameof(OnGetYoutubeVideoMetaData_Prefix), BindingFlags.NonPublic | BindingFlags.Static))
             );
@@ -20,7 +22,7 @@ namespace ml_vpc
 
         public override void OnLateInitializeMelon()
         {
-            Settings.Init();
+            MenuUI.Init();
         }
 
         static void OnGetYoutubeVideoMetaData_Prefix(ref string youtubeUrl, ref string existingParameters)

@@ -10,14 +10,14 @@ namespace ml_lme
 
         public override void OnInitializeMelon()
         {
-            DependenciesHandler.ExtractDependencies();
-            AssetsHandler.Load();
+            Settings.Init();
+            ResourcesHandler.ExtractLibraries();
             GameEvents.Init(HarmonyInstance);
         }
 
         public override void OnLateInitializeMelon()
         {
-            Settings.Init();
+            MenuUI.Init();
             MelonLoader.MelonCoroutines.Start(WaitForRootLogic());
         }
 
@@ -26,6 +26,7 @@ namespace ml_lme
             while(ABI_RC.Core.RootLogic.Instance == null)
                 yield return null;
 
+            ResourcesHandler.LoadAssets();
             m_leapManager = new GameObject("[LeapMotionExtension]").AddComponent<LeapManager>();
         }
 

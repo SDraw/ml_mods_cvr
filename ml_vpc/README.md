@@ -7,7 +7,7 @@ This mod allows yt-dlp to use cookies for playing YouTube videos.
   * Put `VideoPlayerCookies.dll` in `Mods` folder of game
 
 # Usage
-Available mod's settings in `Settings - General - Video Player Cookies`:
+Available mod's settings in `Quick menu - Misc tab - Video Player Cookies`:
 * **Enabled:** Whether this mod adds cookie parameters or not; `true` by default.
 * **Cookie fetch mode:** cookies fetch method; `Cookie text file` by default.
   * **Cookie text file** *(default)* fetches cookies from your `cookies.txt` file, check [How to create cookies.txt](#how-to-create-cookiestxt)

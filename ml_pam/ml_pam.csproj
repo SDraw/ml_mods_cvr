@@ -4,7 +4,7 @@
     <TargetFramework>netstandard2.1</TargetFramework>
     <Platforms>x64</Platforms>
     <PackageId>PickupArmMovement</PackageId>
-    <Version>1.2.5</Version>
+    <Version>1.3.0</Version>
     <Authors>SDraw</Authors>
     <Company>SDraw</Company>
     <Product>PickupArmMovement</Product>
@@ -18,15 +18,13 @@
 
   <ItemGroup>
     <None Remove="PickupArmMovement.json" />
-    <None Remove="resources/mod_menu.js" />
+    <None Remove="resources\icons\pam_hand.png" />
+    <None Remove="resources\icons\pam_hands.png" />
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="resources/mod_menu.js" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <EmbeddedResource Include="../js/mods_extension.js" Link="resources/mods_extension.js" />
+    <EmbeddedResource Include="resources\icons\pam_hand.png" />
+    <EmbeddedResource Include="resources\icons\pam_hands.png" />
   </ItemGroup>
 
   <ItemGroup>
@@ -42,16 +40,6 @@
     </Reference>
     <Reference Include="Assembly-CSharp-firstpass">
       <HintPath>$(CVRPath)/ChilloutVR_Data/Managed/Assembly-CSharp-firstpass.dll</HintPath>
-      <Private>false</Private>
-      <SpecificVersion>false</SpecificVersion>
-    </Reference>
-    <Reference Include="cohtml.Net">
-      <HintPath>$(CVRPath)/ChilloutVR_Data/Managed/cohtml.Net.dll</HintPath>
-      <Private>false</Private>
-      <SpecificVersion>false</SpecificVersion>
-    </Reference>
-    <Reference Include="Cohtml.Runtime">
-      <HintPath>$(CVRPath)/ChilloutVR_Data/Managed/Cohtml.Runtime.dll</HintPath>
       <Private>false</Private>
       <SpecificVersion>false</SpecificVersion>
     </Reference>

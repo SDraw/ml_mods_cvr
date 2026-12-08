@@ -1,5 +1,4 @@
-﻿using ABI_RC.Core.InteractionSystem;
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace ml_vpc
@@ -34,110 +33,59 @@ namespace ml_vpc
             Mode,
         }
 
-        public static bool Enabled { get; private set; } = true;
-        public static CookieMode Mode { get; private set; } = CookieMode.File;
-
+        static bool ms_ready = false;
         static MelonLoader.MelonPreferences_Category ms_category = null;
         static List<MelonLoader.MelonPreferences_Entry> ms_entries = null;
+
+        static bool ms_enabled = true;
+        static CookieMode ms_cookieMode = CookieMode.File;
 
         public static readonly SettingEvent<bool> OnEnabledChanged = new SettingEvent<bool>();
         public static readonly SettingEvent<CookieMode> OnModeChanged = new SettingEvent<CookieMode>();
 
         internal static void Init()
         {
-            ms_category = MelonLoader.MelonPreferences.CreateCategory("VPC", null, true);
+            if(ms_ready)
+                return;
 
+            ms_category = MelonLoader.MelonPreferences.CreateCategory("VideoPlayerCookies", null, true);
             ms_entries = new List<MelonLoader.MelonPreferences_Entry>()
             {
-                ms_category.CreateEntry(nameof(ModSetting.Enabled), Enabled),
-                ms_category.CreateEntry(nameof(ModSetting.Mode), (int)CookieMode.File),
+                ms_category.CreateEntry(nameof(ModSetting.Enabled), ms_enabled),
+                ms_category.CreateEntry(nameof(ModSetting.Mode), ms_cookieMode),
             };
 
-            Enabled = (bool)ms_entries[(int)ModSetting.Enabled].BoxedValue;
-            Mode = (CookieMode)ms_entries[(int)ModSetting.Mode].BoxedValue;
+            ms_enabled = (bool)ms_entries[(int)ModSetting.Enabled].BoxedValue;
+            ms_cookieMode = (CookieMode)ms_entries[(int)ModSetting.Mode].BoxedValue;
 
-            MelonLoader.MelonCoroutines.Start(WaitMainMenuUi());
+            ms_ready = true;
         }
 
-        private static System.Collections.IEnumerator WaitMainMenuUi()
+        static void UpdateEntry<T>(ModSetting p_setting, T p_value)
         {
-            while(ViewManager.Instance == null)
-                yield return null;
-            while(ViewManager.Instance.cohtmlView == null)
-                yield return null;
-            while(ViewManager.Instance.cohtmlView.Listener == null)
-                yield return null;
-
-            ViewManager.Instance.cohtmlView.Listener.ReadyForBindings += () =>
-            {
-                ViewManager.Instance.cohtmlView.View.BindCall("OnToggleUpdate_" + ms_category.Identifier, new Action<string, string>(OnToggleUpdate));
-                ViewManager.Instance.cohtmlView.View.BindCall("OnDropdownUpdate_" + ms_category.Identifier, new Action<string, string>(OnDropdownUpdate));
-
-            };
-            ViewManager.Instance.cohtmlView.Listener.FinishLoad += (_) =>
-            {
-                ViewManager.Instance.cohtmlView.View.ExecuteScript(ResourcesHandler.GetEmbeddedResource("mods_extension.js"));
-                ViewManager.Instance.cohtmlView.View.ExecuteScript(ResourcesHandler.GetEmbeddedResource("mod_menu.js"));
-                MelonLoader.MelonCoroutines.Start(UpdateMenuSettings());
-            };
+            if(ms_entries != null)
+                ms_entries[(int)p_setting].BoxedValue = p_value;
         }
 
-        private static System.Collections.IEnumerator UpdateMenuSettings()
+        public static bool Enabled
         {
-            while(!ViewManager.Instance.IsReady || !ViewManager.Instance.IsViewShown)
-                yield return null;
-
-            foreach(var l_entry in ms_entries)
-                ViewManager.Instance.cohtmlView.View.TriggerEvent("updateModSetting", ms_category.Identifier, l_entry.DisplayName, l_entry.GetValueAsString());
-        }
-
-        private static void OnToggleUpdate(string p_name, string p_value)
-        {
-            try
+            get => ms_enabled;
+            set
             {
-                if(Enum.TryParse(p_name, out ModSetting l_setting) && bool.TryParse(p_value, out bool l_value))
-                {
-                    switch(l_setting)
-                    {
-                        case ModSetting.Enabled:
-                        {
-                            Enabled = l_value;
-                            OnEnabledChanged.Invoke(Enabled);
-                        }
-                        break;
-                    }
-
-                    ms_entries[(int)l_setting].BoxedValue = l_value;
-                }
-            }
-            catch(Exception e)
-            {
-                MelonLoader.MelonLogger.Error(e);
+                ms_enabled = value;
+                OnEnabledChanged.Invoke(ms_enabled);
+                UpdateEntry(ModSetting.Enabled, ms_enabled);
             }
         }
 
-        private static void OnDropdownUpdate(string p_name, string p_value)
+        public static CookieMode Mode
         {
-            try
+            get => ms_cookieMode;
+            set
             {
-                if(Enum.TryParse(p_name, out ModSetting l_setting) && int.TryParse(p_value, out int l_value))
-                {
-                    switch(l_setting)
-                    {
-                        case ModSetting.Mode:
-                        {
-                            Mode = (CookieMode)l_value;
-                            OnModeChanged.Invoke(Mode);
-                        }
-                            break;
-                    }
-
-                    ms_entries[(int)l_setting].BoxedValue = l_value;
-                }
-            }
-            catch(Exception e)
-            {
-                MelonLoader.MelonLogger.Error(e);
+                ms_cookieMode = value;
+                OnModeChanged.Invoke(ms_cookieMode);
+                UpdateEntry(ModSetting.Mode, ms_cookieMode);
             }
         }
     }

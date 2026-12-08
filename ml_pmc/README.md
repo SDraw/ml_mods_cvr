@@ -2,13 +2,12 @@
 Allows to copy pose, gestures and movement of your friends.
 
 # Installation
-* Install [BTKUILib](https://github.com/BTK-Development/BTKUILib)
 * Install [latest MelonLoader](https://github.com/LavaGang/MelonLoader)
 * Get [latest release DLL](../../../releases/latest):
   * Put `PlayerMovementCopycat.dll` in `Mods` folder of game
   
 # Usage
-Available options in BTKUILib players list upon player selection:
+Available options in players list upon player selection:
 * **Copy movement:** starts/stops copycating of selected player.
   * Note: Selected player should be your friend, be in your view range and not obstructed by other players/world objects/props.
 * **Apply position:** enables/disables position changes of selected player; `true` by default.

@@ -19,7 +19,6 @@ namespace ml_pmc
         bool m_sitting = false;
         float m_leftGesture = 0f;
         float m_rightGesture = 0f;
-        bool m_fingerTracking = false;
 
         // Unity events
         void Start()
@@ -47,10 +46,9 @@ namespace ml_pmc
         {
             if(m_puppetMaster != null)
             {
-                m_sitting = m_puppetMaster.PlayerAvatarMovementDataInput.AnimatorSitting;
-                m_leftGesture = m_puppetMaster.PlayerAvatarMovementDataInput.AnimatorGestureLeft;
-                m_rightGesture = m_puppetMaster.PlayerAvatarMovementDataInput.AnimatorGestureRight;
-                m_fingerTracking = m_puppetMaster.PlayerAvatarMovementDataInput.UseIndividualFingers;
+                m_sitting = m_puppetMaster.AnimatorManager.Sitting;
+                m_leftGesture = m_puppetMaster.AnimatorManager.GestureLeft;
+                m_rightGesture = m_puppetMaster.AnimatorManager.GestureRight;
 
                 Matrix4x4 l_current = this.transform.GetMatrix();
                 m_offset = m_matrix.inverse * l_current;
@@ -70,7 +68,6 @@ namespace ml_pmc
         public bool IsSitting() => m_sitting;
         public float GetLeftGesture() => m_leftGesture;
         public float GetRightGesture() => m_rightGesture;
-        public bool HasFingerTracking() => m_fingerTracking;
 
         public void GetFingerMuscles(ref float[] target)
         {

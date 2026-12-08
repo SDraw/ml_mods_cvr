@@ -1,11 +1,10 @@
-using ABI_RC.Core.InteractionSystem;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 namespace ml_lme
 {
-    static class Settings
+    internal static class Settings
     {
         internal class SettingEvent<T>
         {
@@ -25,19 +24,13 @@ namespace ml_lme
         enum ModSetting
         {
             Enabled,
-            DesktopX,
-            DesktopY,
-            DesktopZ,
+            DesktopOffset,
             FingersOnly,
-            Model,
-            Mode,
-            AngleX,
-            AngleY,
-            AngleZ,
-            Head,
-            HeadX,
-            HeadY,
-            HeadZ,
+            ModelVisibility,
+            TrackingMode,
+            RootAngle,
+            HeadAttach,
+            HeadOffset,
             TrackElbows,
             Interaction,
             Gestures,
@@ -47,24 +40,25 @@ namespace ml_lme
             MechanimFilter
         };
 
-        public static bool Enabled { get; private set; } = false;
-        public static Vector3 DesktopOffset { get; private set; } = new Vector3(0f, -0.45f, 0.3f);
-        public static bool FingersOnly { get; private set; } = false;
-        public static bool ModelVisibility { get; private set; } = false;
-        public static LeapTrackingMode TrackingMode { get; private set; } = LeapTrackingMode.Desktop;
-        public static Vector3 RootAngle { get; private set; } = Vector3.zero;
-        public static bool HeadAttach { get; private set; } = false;
-        public static Vector3 HeadOffset { get; private set; } = new Vector3(0f, -0.3f, 0.15f);
-        public static bool TrackElbows { get; private set; } = true;
-        public static bool Interaction { get; private set; } = true;
-        public static bool Gestures { get; private set; } = false;
-        public static float InteractThreadhold { get; private set; } = 0.8f;
-        public static float GripThreadhold { get; private set; } = 0.4f;
-        public static bool VisualHands { get; private set; } = false;
-        public static bool MechanimFilter { get; private set; } = true;
-
+        static bool ms_ready = false;
         static MelonLoader.MelonPreferences_Category ms_category = null;
         static List<MelonLoader.MelonPreferences_Entry> ms_entries = null;
+
+        static bool ms_enabled = true;
+        static Vector3 ms_desktopOffset = new Vector3(0f, -0.45f, 0.3f);
+        static bool ms_fingersOnly = false;
+        static bool ms_modelVisibility = false;
+        static LeapTrackingMode ms_trackingMode = LeapTrackingMode.Desktop;
+        static Vector3 ms_rootAngle = Vector3.zero;
+        static bool ms_headAttach = false;
+        static Vector3 ms_headOffset = new Vector3(0f, -0.3f, 0.15f);
+        static bool ms_trackElbows = true;
+        static bool ms_interaction = true;
+        static bool ms_gestures = false;
+        static float ms_interactThreadhold = 0.8f;
+        static float ms_gripThreadhold = 0.4f;
+        static bool ms_visualHands = false;
+
 
         public static readonly SettingEvent<bool> OnEnabledChanged = new SettingEvent<bool>();
         public static readonly SettingEvent<Vector3> OnDesktopOffsetChanged = new SettingEvent<Vector3>();
@@ -84,306 +78,204 @@ namespace ml_lme
 
         internal static void Init()
         {
-            ms_category = MelonLoader.MelonPreferences.CreateCategory("LME", null, true);
+            if(ms_ready)
+                return;
+
+            ms_category = MelonLoader.MelonPreferences.CreateCategory("LeapMotionExtension", null, true);
 
             ms_entries = new List<MelonLoader.MelonPreferences_Entry>()
             {
-                ms_category.CreateEntry(ModSetting.Enabled.ToString(), Enabled),
-                ms_category.CreateEntry(ModSetting.DesktopX.ToString(), (int)(DesktopOffset.x * 100f)),
-                ms_category.CreateEntry(ModSetting.DesktopY.ToString(), (int)(DesktopOffset.y * 100f)),
-                ms_category.CreateEntry(ModSetting.DesktopZ.ToString(), (int)(DesktopOffset.z * 100f)),
-                ms_category.CreateEntry(ModSetting.FingersOnly.ToString(), FingersOnly),
-                ms_category.CreateEntry(ModSetting.Model.ToString(), ModelVisibility),
-                ms_category.CreateEntry(ModSetting.Mode.ToString(), (int)TrackingMode),
-                ms_category.CreateEntry(ModSetting.AngleX.ToString(), (int)(RootAngle.x * 100f)),
-                ms_category.CreateEntry(ModSetting.AngleY.ToString(), (int)(RootAngle.y * 100f)),
-                ms_category.CreateEntry(ModSetting.AngleZ.ToString(), (int)(RootAngle.z * 100f)),
-                ms_category.CreateEntry(ModSetting.Head.ToString(), HeadAttach),
-                ms_category.CreateEntry(ModSetting.HeadX.ToString(), (int)(HeadOffset.x * 100f)),
-                ms_category.CreateEntry(ModSetting.HeadY.ToString(), (int)(HeadOffset.y * 100f)),
-                ms_category.CreateEntry(ModSetting.HeadZ.ToString(), (int)(HeadOffset.z * 100f)),
-                ms_category.CreateEntry(ModSetting.TrackElbows.ToString(), TrackElbows),
-                ms_category.CreateEntry(ModSetting.Interaction.ToString(), Interaction),
-                ms_category.CreateEntry(ModSetting.Gestures.ToString(), Gestures),
-                ms_category.CreateEntry(ModSetting.InteractThreadhold.ToString(), (int)(InteractThreadhold * 100f)),
-                ms_category.CreateEntry(ModSetting.GripThreadhold.ToString(), (int)(GripThreadhold * 100f)),
-                ms_category.CreateEntry(ModSetting.VisualHands.ToString(), VisualHands),
-                ms_category.CreateEntry(ModSetting.MechanimFilter.ToString(), MechanimFilter)
+                ms_category.CreateEntry(ModSetting.Enabled.ToString(), ms_enabled),
+                ms_category.CreateEntry(ModSetting.DesktopOffset.ToString(), ms_desktopOffset),
+                ms_category.CreateEntry(ModSetting.FingersOnly.ToString(), ms_fingersOnly),
+                ms_category.CreateEntry(ModSetting.ModelVisibility.ToString(), ms_modelVisibility),
+                ms_category.CreateEntry(ModSetting.TrackingMode.ToString(), ms_trackingMode),
+                ms_category.CreateEntry(ModSetting.RootAngle.ToString(), ms_rootAngle),
+                ms_category.CreateEntry(ModSetting.HeadAttach.ToString(), ms_headAttach),
+                ms_category.CreateEntry(ModSetting.HeadOffset.ToString(), ms_headOffset),
+                ms_category.CreateEntry(ModSetting.TrackElbows.ToString(), ms_trackElbows),
+                ms_category.CreateEntry(ModSetting.Interaction.ToString(), ms_interaction),
+                ms_category.CreateEntry(ModSetting.Gestures.ToString(), ms_gestures),
+                ms_category.CreateEntry(ModSetting.InteractThreadhold.ToString(), ms_interactThreadhold),
+                ms_category.CreateEntry(ModSetting.GripThreadhold.ToString(), ms_gripThreadhold),
+                ms_category.CreateEntry(ModSetting.VisualHands.ToString(), ms_visualHands)
             };
 
-            Enabled = (bool)ms_entries[(int)ModSetting.Enabled].BoxedValue;
-            DesktopOffset = new Vector3(
-                (int)ms_entries[(int)ModSetting.DesktopX].BoxedValue,
-                (int)ms_entries[(int)ModSetting.DesktopY].BoxedValue,
-                (int)ms_entries[(int)ModSetting.DesktopZ].BoxedValue
-            ) * 0.01f;
-            FingersOnly = (bool)ms_entries[(int)ModSetting.FingersOnly].BoxedValue;
-            ModelVisibility = (bool)ms_entries[(int)ModSetting.Model].BoxedValue;
-            TrackingMode = (LeapTrackingMode)(int)ms_entries[(int)ModSetting.Mode].BoxedValue;
-            RootAngle = new Vector3(
-                (int)ms_entries[(int)ModSetting.AngleX].BoxedValue,
-                (int)ms_entries[(int)ModSetting.AngleY].BoxedValue,
-                (int)ms_entries[(int)ModSetting.AngleZ].BoxedValue
-            );
-            HeadAttach = (bool)ms_entries[(int)ModSetting.Head].BoxedValue;
-            HeadOffset = new Vector3(
-                (int)ms_entries[(int)ModSetting.HeadX].BoxedValue,
-                (int)ms_entries[(int)ModSetting.HeadY].BoxedValue,
-                (int)ms_entries[(int)ModSetting.HeadZ].BoxedValue
-            ) * 0.01f;
-            TrackElbows = (bool)ms_entries[(int)ModSetting.TrackElbows].BoxedValue;
-            Interaction = (bool)ms_entries[(int)ModSetting.Interaction].BoxedValue;
-            Gestures = (bool)ms_entries[(int)ModSetting.Gestures].BoxedValue;
-            InteractThreadhold = (int)ms_entries[(int)ModSetting.InteractThreadhold].BoxedValue * 0.01f;
-            GripThreadhold = (int)ms_entries[(int)ModSetting.GripThreadhold].BoxedValue * 0.01f;
-            VisualHands = (bool)ms_entries[(int)ModSetting.VisualHands].BoxedValue;
-            MechanimFilter = (bool)ms_entries[(int)ModSetting.MechanimFilter].BoxedValue;
+            ms_enabled = (bool)ms_entries[(int)ModSetting.Enabled].BoxedValue;
+            ms_desktopOffset = (Vector3)ms_entries[(int)ModSetting.DesktopOffset].BoxedValue;
+            ms_fingersOnly = (bool)ms_entries[(int)ModSetting.FingersOnly].BoxedValue;
+            ms_modelVisibility = (bool)ms_entries[(int)ModSetting.ModelVisibility].BoxedValue;
+            ms_trackingMode = (LeapTrackingMode)ms_entries[(int)ModSetting.TrackingMode].BoxedValue;
+            ms_rootAngle = (Vector3)ms_entries[(int)ModSetting.RootAngle].BoxedValue;
+            ms_headAttach = (bool)ms_entries[(int)ModSetting.HeadAttach].BoxedValue;
+            ms_headOffset = (Vector3)ms_entries[(int)ModSetting.HeadOffset].BoxedValue;
+            ms_trackElbows = (bool)ms_entries[(int)ModSetting.TrackElbows].BoxedValue;
+            ms_interaction = (bool)ms_entries[(int)ModSetting.Interaction].BoxedValue;
+            ms_gestures = (bool)ms_entries[(int)ModSetting.Gestures].BoxedValue;
+            ms_interactThreadhold = (float)ms_entries[(int)ModSetting.InteractThreadhold].BoxedValue;
+            ms_gripThreadhold = (float)ms_entries[(int)ModSetting.GripThreadhold].BoxedValue;
+            ms_visualHands = (bool)ms_entries[(int)ModSetting.VisualHands].BoxedValue;
 
-            MelonLoader.MelonCoroutines.Start(WaitMainMenuUi());
+            ms_ready = true;
         }
 
-        static System.Collections.IEnumerator WaitMainMenuUi()
+        static void UpdateEntry<T>(ModSetting p_setting, T p_value)
         {
-            while(ViewManager.Instance == null)
-                yield return null;
-            while(ViewManager.Instance.cohtmlView == null)
-                yield return null;
-            while(ViewManager.Instance.cohtmlView.Listener == null)
-                yield return null;
-
-            ViewManager.Instance.cohtmlView.Listener.ReadyForBindings += () =>
-            {
-                ViewManager.Instance.cohtmlView.View.BindCall("OnToggleUpdate_" + ms_category.Identifier, new Action<string, string>(OnToggleUpdate));
-                ViewManager.Instance.cohtmlView.View.BindCall("OnSliderUpdate_" + ms_category.Identifier, new Action<string, string>(OnSliderUpdate));
-                ViewManager.Instance.cohtmlView.View.BindCall("OnDropdownUpdate_" + ms_category.Identifier, new Action<string, string>(OnDropdownUpdate));
-            };
-            ViewManager.Instance.cohtmlView.Listener.FinishLoad += (_) =>
-            {
-                ViewManager.Instance.cohtmlView.View.ExecuteScript(ResourcesHandler.GetEmbeddedResource("mods_extension.js"));
-                ViewManager.Instance.cohtmlView.View.ExecuteScript(ResourcesHandler.GetEmbeddedResource("mod_menu.js"));
-                MelonLoader.MelonCoroutines.Start(UpdateMenuSettings());
-            };
+            if(ms_entries != null)
+                ms_entries[(int)p_setting].BoxedValue = p_value;
         }
 
-        static System.Collections.IEnumerator UpdateMenuSettings()
+        public static bool Enabled
         {
-            while(!ViewManager.Instance.IsReady || !ViewManager.Instance.IsViewShown)
-                yield return null;
-
-            foreach(var l_entry in ms_entries)
-                ViewManager.Instance.cohtmlView.View.TriggerEvent("updateModSetting", ms_category.Identifier, l_entry.DisplayName, l_entry.GetValueAsString());
-        }
-
-        static void OnToggleUpdate(string p_name, string p_value)
-        {
-            try
+            get => ms_enabled;
+            set
             {
-                if(Enum.TryParse(p_name, out ModSetting l_setting) && bool.TryParse(p_value, out bool l_value))
-                {
-                    switch(l_setting)
-                    {
-                        case ModSetting.Enabled:
-                        {
-                            Enabled = l_value;
-                            OnEnabledChanged.Invoke(Enabled);
-                        }
-                        break;
-
-                        case ModSetting.FingersOnly:
-                        {
-                            FingersOnly = l_value;
-                            OnFingersOnlyChanged.Invoke(FingersOnly);
-                        }
-                        break;
-
-                        case ModSetting.Model:
-                        {
-                            ModelVisibility = l_value;
-                            OnModelVisibilityChanged.Invoke(ModelVisibility);
-                        }
-                        break;
-
-                        case ModSetting.Head:
-                        {
-                            HeadAttach = l_value;
-                            OnHeadAttachChanged.Invoke(HeadAttach);
-                        }
-                        break;
-
-                        case ModSetting.TrackElbows:
-                        {
-                            TrackElbows = l_value;
-                            OnTrackElbowsChanged.Invoke(TrackElbows);
-                        }
-                        break;
-
-                        case ModSetting.Interaction:
-                        {
-                            Interaction = l_value;
-                            OnInteractionChanged.Invoke(Interaction);
-                        }
-                        break;
-
-                        case ModSetting.Gestures:
-                        {
-                            Gestures = l_value;
-                            OnGesturesChanged.Invoke(Gestures);
-                        }
-                        break;
-
-                        case ModSetting.VisualHands:
-                        {
-                            VisualHands = l_value;
-                            OnVisualHandsChanged.Invoke(VisualHands);
-                        }
-                        break;
-
-                        case ModSetting.MechanimFilter:
-                        {
-                            MechanimFilter = l_value;
-                            OnMechanimFilterChanged.Invoke(MechanimFilter);
-                        }
-                        break;
-                    }
-
-                    ms_entries[(int)l_setting].BoxedValue = l_value;
-                }
-            }
-            catch(Exception e)
-            {
-                MelonLoader.MelonLogger.Error(e);
+                ms_enabled = value;
+                OnEnabledChanged.Invoke(ms_enabled);
+                UpdateEntry(ModSetting.Enabled, ms_enabled);
             }
         }
 
-        static void OnSliderUpdate(string p_name, string p_value)
+        public static Vector3 DesktopOffset
         {
-            try
+            get => ms_desktopOffset;
+            set
             {
-                if(Enum.TryParse(p_name, out ModSetting l_setting) && int.TryParse(p_value, out int l_value))
-                {
-                    switch(l_setting)
-                    {
-                        case ModSetting.DesktopX:
-                        {
-                            Vector3 l_current = DesktopOffset;
-                            l_current.x = l_value * 0.01f;
-                            DesktopOffset = l_current;
-                            OnDesktopOffsetChanged.Invoke(l_current);
-                        }
-                        break;
-                        case ModSetting.DesktopY:
-                        {
-                            Vector3 l_current = DesktopOffset;
-                            l_current.y = l_value * 0.01f;
-                            DesktopOffset = l_current;
-                            OnDesktopOffsetChanged.Invoke(l_current);
-                        }
-                        break;
-                        case ModSetting.DesktopZ:
-                        {
-                            Vector3 l_current = DesktopOffset;
-                            l_current.z = l_value * 0.01f;
-                            DesktopOffset = l_current;
-                            OnDesktopOffsetChanged.Invoke(l_current);
-                        }
-                        break;
-
-                        case ModSetting.AngleX:
-                        {
-                            Vector3 l_current = RootAngle;
-                            l_current.x = l_value;
-                            RootAngle = l_current;
-                            OnRootAngleChanged.Invoke(l_current);
-                        }
-                        break;
-
-                        case ModSetting.AngleY:
-                        {
-                            Vector3 l_current = RootAngle;
-                            l_current.y = l_value;
-                            RootAngle = l_current;
-                            OnRootAngleChanged.Invoke(l_current);
-                        }
-                        break;
-
-                        case ModSetting.AngleZ:
-                        {
-                            Vector3 l_current = RootAngle;
-                            l_current.z = l_value;
-                            RootAngle = l_current;
-                            OnRootAngleChanged.Invoke(l_current);
-                        }
-                        break;
-
-                        case ModSetting.HeadX:
-                        {
-                            Vector3 l_current = HeadOffset;
-                            l_current.x = l_value * 0.01f;
-                            HeadOffset = l_current;
-                            OnHeadOffsetChanged.Invoke(l_current);
-                        }
-                        break;
-                        case ModSetting.HeadY:
-                        {
-                            Vector3 l_current = HeadOffset;
-                            l_current.y = l_value * 0.01f;
-                            HeadOffset = l_current;
-                            OnHeadOffsetChanged.Invoke(l_current);
-                        }
-                        break;
-                        case ModSetting.HeadZ:
-                        {
-                            Vector3 l_current = HeadOffset;
-                            l_current.z = l_value * 0.01f;
-                            HeadOffset = l_current;
-                            OnHeadOffsetChanged.Invoke(l_current);
-                        }
-                        break;
-                        case ModSetting.InteractThreadhold:
-                        {
-                            InteractThreadhold = l_value * 0.01f;
-                            OnInteractThreadholdChanged.Invoke(InteractThreadhold);
-                        }
-                        break;
-                        case ModSetting.GripThreadhold:
-                        {
-                            GripThreadhold = l_value * 0.01f;
-                            OnGripThreadholdChanged.Invoke(GripThreadhold);
-                        }
-                        break;
-                    }
-
-                    ms_entries[(int)l_setting].BoxedValue = l_value;
-                }
-            }
-            catch(Exception e)
-            {
-                MelonLoader.MelonLogger.Error(e);
+                ms_desktopOffset = value;
+                OnDesktopOffsetChanged.Invoke(ms_desktopOffset);
+                UpdateEntry(ModSetting.DesktopOffset, ms_desktopOffset);
             }
         }
 
-        static void OnDropdownUpdate(string p_name, string p_value)
+        public static bool FingersOnly
         {
-            try
+            get => ms_fingersOnly;
+            set
             {
-                if(Enum.TryParse(p_name, out ModSetting l_setting) && int.TryParse(p_value, out int l_value))
-                {
-                    switch(l_setting)
-                    {
-                        case ModSetting.Mode:
-                        {
-                            TrackingMode = (LeapTrackingMode)l_value;
-                            OnTrackingModeChanged.Invoke(TrackingMode);
-                        }
-                        break;
-                    }
-
-                    ms_entries[(int)l_setting].BoxedValue = l_value;
-                }
+                ms_fingersOnly = value;
+                OnFingersOnlyChanged.Invoke(ms_fingersOnly);
+                UpdateEntry(ModSetting.FingersOnly, ms_fingersOnly);
             }
-            catch(Exception e)
+        }
+
+        public static bool ModelVisibility 
+        {
+            get => ms_modelVisibility;
+            set
             {
-                MelonLoader.MelonLogger.Error(e);
+                ms_modelVisibility = value;
+                OnModelVisibilityChanged.Invoke(ms_modelVisibility);
+                UpdateEntry(ModSetting.ModelVisibility, ms_modelVisibility);
+            }
+        }
+
+        public static LeapTrackingMode TrackingMode
+        {
+            get => ms_trackingMode;
+            set
+            {
+                ms_trackingMode = value;
+                OnTrackingModeChanged.Invoke(ms_trackingMode);
+                UpdateEntry(ModSetting.TrackingMode, ms_trackingMode);
+            }
+        }
+
+        public static Vector3 RootAngle
+        {
+            get => ms_rootAngle;
+            set
+            {
+                ms_rootAngle = value;
+                OnRootAngleChanged.Invoke(ms_rootAngle);
+                UpdateEntry(ModSetting.RootAngle, ms_rootAngle);
+            }
+        }
+
+        public static bool HeadAttach
+        {
+            get => ms_headAttach;
+            set
+            {
+                ms_headAttach = value;
+                OnHeadAttachChanged.Invoke(ms_headAttach);
+                UpdateEntry(ModSetting.HeadAttach, ms_headAttach);
+            }
+        }
+
+        public static Vector3 HeadOffset
+        {
+            get => ms_headOffset;
+            set
+            {
+                ms_headOffset = value;
+                OnHeadOffsetChanged.Invoke(ms_headOffset);
+                UpdateEntry(ModSetting.HeadOffset, ms_headOffset);
+            }
+        }
+
+        public static bool TrackElbows
+        {
+            get => ms_trackElbows;
+            set
+            {
+                ms_trackElbows = value;
+                OnTrackElbowsChanged.Invoke(ms_trackElbows);
+                UpdateEntry(ModSetting.TrackElbows, ms_trackElbows);
+            }
+        }
+
+        public static bool Interaction
+        {
+            get => ms_interaction;
+            set
+            {
+                ms_interaction = value;
+                OnInteractionChanged.Invoke(ms_interaction);
+                UpdateEntry(ModSetting.Interaction, ms_interaction);
+            }
+        }
+
+        public static bool Gestures
+        {
+            get => ms_gestures;
+            set
+            {
+                ms_gestures = value;
+                OnGesturesChanged.Invoke(ms_gestures);
+                UpdateEntry(ModSetting.Gestures, ms_gestures);
+            }
+        }
+
+        public static float InteractThreadhold
+        {
+            get => ms_interactThreadhold;
+            set
+            {
+                ms_interactThreadhold = value;
+                OnInteractThreadholdChanged.Invoke(ms_interactThreadhold);
+                UpdateEntry(ModSetting.InteractThreadhold, ms_interactThreadhold);
+            }
+        }
+
+        public static float GripThreadhold
+        {
+            get => ms_gripThreadhold;
+            set
+            {
+                ms_gripThreadhold = value;
+                OnGripThreadholdChanged.Invoke(ms_gripThreadhold);
+                UpdateEntry(ModSetting.GripThreadhold, ms_gripThreadhold);
+            }
+        }
+
+        public static bool VisualHands
+        {
+            get => ms_visualHands;
+            set
+            {
+                ms_visualHands = value;
+                OnVisualHandsChanged.Invoke(ms_visualHands);
+                UpdateEntry(ModSetting.VisualHands, ms_visualHands);
             }
         }
     }

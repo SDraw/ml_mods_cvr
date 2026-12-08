@@ -8,9 +8,9 @@ This can be considered as attempt of [JoinNotifier](https://github.com/knah/VRCM
   * Put `PlayersInstanceNotifier.dll` in `Mods` folder of game
   
 # Usage
-Available mod's settings in `Settings - Audio - Players Instance Notifier`:
+Available mod's settings in `Quick menu - Players Instance Notifier tab`:
 * **Notify of:** players notification filter type, available filters: `None`, `Friends`, `All`; `All` by default.
-* **Mixed volume:** volume of notifications; `100` by default.
+* **Notifications volume:** volume of notifications; `100` by default.
   * Note: Respects game's interface volume setting and mixes with it accordingly.
 * **Delay between notifications:** prevents notification until previous one is finished; `true` by default.
 * **Notify in public instances:** notifies in `Public` instances; `true` by default.

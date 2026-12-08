@@ -3,6 +3,7 @@ using ABI_RC.Core;
 using ABI_RC.Core.InteractionSystem;
 using ABI_RC.Core.Player;
 using ABI_RC.Core.UI.UIRework.Managers;
+using ABI_RC.Core.Util.AnimatorManager;
 using ABI_RC.Systems.GameEventSystem;
 using ABI_RC.Systems.IK;
 using ABI_RC.Systems.IK.SubSystems;
@@ -13,6 +14,7 @@ using RootMotion.FinalIK;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using static ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager;
 
 namespace ml_prm
 {
@@ -40,11 +42,12 @@ namespace ml_prm
         BipedRagdollReferences m_puppetReferences;
         readonly List<RagdollBodypartHandler> m_ragdollBodyHandlers = null;
         readonly List<(Transform, Transform)> m_boneLinks = null;
-        readonly List<(CharacterJoint, Vector3)> m_jointAnchors = null;
 
         RagdollToggle m_avatarRagdollToggle = null; // Custom component available for editor
-        AvatarParameter m_ragdolledParameter = null;
-        PhysicMaterial m_physicsMaterial = null;
+        PhysicsMaterial m_physicsMaterial = null;
+
+        AvatarAnimatorManager m_animatorManager = null;
+        AvatarParam m_ragdolledParameter = null;
 
         bool m_inAir = false;
         bool m_reachedGround = true;
@@ -60,7 +63,6 @@ namespace ml_prm
         {
             m_ragdollBodyHandlers = new List<RagdollBodypartHandler>();
             m_boneLinks = new List<(Transform, Transform)>();
-            m_jointAnchors = new List<(CharacterJoint, Vector3)>();
             m_playerPlane = new Plane();
         }
 
@@ -73,12 +75,12 @@ namespace ml_prm
                 return;
             }
 
-            m_physicsMaterial = new PhysicMaterial("Ragdoll");
+            m_physicsMaterial = new PhysicsMaterial("Ragdoll");
             m_physicsMaterial.dynamicFriction = c_defaultFriction;
             m_physicsMaterial.staticFriction = c_defaultFriction;
-            m_physicsMaterial.frictionCombine = PhysicMaterialCombine.Average;
+            m_physicsMaterial.frictionCombine = PhysicsMaterialCombine.Average;
             m_physicsMaterial.bounciness = 0f;
-            m_physicsMaterial.bounceCombine = PhysicMaterialCombine.Average;
+            m_physicsMaterial.bounceCombine = PhysicsMaterialCombine.Average;
 
             Instance = this;
             DontDestroyOnLoad(this);
@@ -100,13 +102,12 @@ namespace ml_prm
             Settings.OnBouncinessChanged.AddListener(this.OnPhysicsMaterialChanged);
             Settings.OnBuoyancyChanged.AddListener(this.OnBuoyancyChanged);
             Settings.OnFallDamageChanged.AddListener(this.OnFallDamageChanged);
-            Settings.OnGestureGrabChanged.AddListener(this.OnGestureGrabChanged);
 
             CVRGameEventSystem.Avatar.OnLocalAvatarClear.AddListener(this.OnAvatarClear);
             CVRGameEventSystem.Avatar.OnLocalAvatarLoad.AddListener(this.OnAvatarSetup);
+            CVRGameEventSystem.Avatar.OnLocalAvatarHeightScale.AddListener(this.OnAvatarScale);
             GameEvents.OnAvatarPreReuse.AddListener(this.OnAvatarPreReuse);
             GameEvents.OnAvatarPostReuse.AddListener(this.OnAvatarPostReuse);
-            GameEvents.OnIKScaling.AddListener(this.OnAvatarScaling);
             GameEvents.OnSeatPreSit.AddListener(this.OnSeatPreSit);
             GameEvents.OnCalibrationStart.AddListener(this.OnCalibrationStart);
             GameEvents.OnWorldPreSpawn.AddListener(this.OnWorldPreSpawn);
@@ -114,8 +115,6 @@ namespace ml_prm
             GameEvents.OnFlightChange.AddListener(this.OnFlightChange);
             GameEvents.OnIKOffsetUpdate.AddListener(this.OnIKOffsetUpdate);
             BetterBetterCharacterController.OnTeleport.AddListener(this.OnPlayerTeleport);
-
-            ModUi.OnSwitchChanged.AddListener(this.SwitchRagdoll);
         }
 
         void OnDestroy()
@@ -134,7 +133,6 @@ namespace ml_prm
             m_puppetRoot = null;
             m_ragdollBodyHandlers.Clear();
             m_boneLinks.Clear();
-            m_jointAnchors.Clear();
             m_avatarRagdollToggle = null;
 
             if(m_physicsMaterial != null)
@@ -148,13 +146,12 @@ namespace ml_prm
             Settings.OnBouncinessChanged.RemoveListener(this.OnPhysicsMaterialChanged);
             Settings.OnBuoyancyChanged.RemoveListener(this.OnBuoyancyChanged);
             Settings.OnFallDamageChanged.RemoveListener(this.OnFallDamageChanged);
-            Settings.OnGestureGrabChanged.RemoveListener(this.OnGestureGrabChanged);
 
             CVRGameEventSystem.Avatar.OnLocalAvatarClear.RemoveListener(this.OnAvatarClear);
             CVRGameEventSystem.Avatar.OnLocalAvatarLoad.RemoveListener(this.OnAvatarSetup);
+            CVRGameEventSystem.Avatar.OnLocalAvatarHeightScale.RemoveListener(this.OnAvatarScale);
             GameEvents.OnAvatarPreReuse.RemoveListener(this.OnAvatarPreReuse);
             GameEvents.OnAvatarPostReuse.RemoveListener(this.OnAvatarPostReuse);
-            GameEvents.OnIKScaling.RemoveListener(this.OnAvatarScaling);
             GameEvents.OnSeatPreSit.RemoveListener(this.OnSeatPreSit);
             GameEvents.OnCalibrationStart.RemoveListener(this.OnCalibrationStart);
             GameEvents.OnWorldPreSpawn.RemoveListener(this.OnWorldPreSpawn);
@@ -162,8 +159,6 @@ namespace ml_prm
             GameEvents.OnFlightChange.RemoveListener(this.OnFlightChange);
             GameEvents.OnIKOffsetUpdate.RemoveListener(this.OnIKOffsetUpdate);
             BetterBetterCharacterController.OnTeleport.RemoveListener(this.OnPlayerTeleport);
-
-            ModUi.OnSwitchChanged.RemoveListener(this.SwitchRagdoll);
         }
 
         void Update()
@@ -196,7 +191,7 @@ namespace ml_prm
                     BodySystem.TrackingPositionWeight = 0f;
                     BetterBetterCharacterController.Instance.PauseGroundConstraint();
                     BetterBetterCharacterController.Instance.ResetAllForces();
-                    PlayerSetup.Instance.AnimatorManager.CancelEmote = true;
+                    m_animatorManager.CancelEmote = true;
                 }
 
                 if(!m_ragdolled && !m_reachedGround && (BetterBetterCharacterController.Instance.IsOnGround() || BetterBetterCharacterController.Instance.IsInWater() || BetterBetterCharacterController.Instance.IsSitting()))
@@ -284,7 +279,6 @@ namespace ml_prm
                 m_puppetReferences = new BipedRagdollReferences();
                 m_ragdollBodyHandlers.Clear();
                 m_boneLinks.Clear();
-                m_jointAnchors.Clear();
                 m_reachedGround = true;
                 m_groundedTime = 0f;
                 m_downTime = float.MinValue;
@@ -301,6 +295,12 @@ namespace ml_prm
         {
             try
             {
+                m_animatorManager = PlayerSetup.Instance.AnimatorManager;
+                if(!m_animatorManager.Parameters.TryGetValue("Ragdolled", out m_ragdolledParameter))
+                    m_animatorManager.Parameters.TryGetValue("#Ragdolled", out m_ragdolledParameter);
+
+                m_avatarRagdollToggle = PlayerSetup.Instance.AvatarObject.GetComponentInChildren<RagdollToggle>(true);
+
                 if(PlayerSetup.Instance.Animator.isHuman)
                 {
                     m_avatarTransform = PlayerSetup.Instance.AvatarTransform;
@@ -364,7 +364,6 @@ namespace ml_prm
                             {
                                 l_joint.enablePreprocessing = false;
                                 l_joint.enableProjection = true;
-                                m_jointAnchors.Add((l_joint, l_joint.connectedAnchor));
                             }
 
                             Rigidbody l_body = l_puppetTransforms[i].GetComponent<Rigidbody>();
@@ -384,9 +383,6 @@ namespace ml_prm
                     m_vrIK = PlayerSetup.Instance.AvatarObject.GetComponent<VRIK>();
                     if(m_vrIK != null)
                         m_vrIK.onPostSolverUpdate.AddListener(this.OnIKPostSolverUpdate);
-
-                    m_avatarRagdollToggle = PlayerSetup.Instance.AvatarObject.GetComponentInChildren<RagdollToggle>(true);
-                    m_ragdolledParameter = new AvatarParameter("Ragdolled", PlayerSetup.Instance.AnimatorManager);
 
                     m_initTask = StartCoroutine(WaitForBodyHandlers());
                 }
@@ -436,13 +432,14 @@ namespace ml_prm
                 m_vrIK.onPostSolverUpdate.AddListener(this.OnIKPostSolverUpdate);
         }
 
-        void OnAvatarScaling(float p_scaleDifference)
+        void OnAvatarScale(float p_value, float p_relative)
         {
-            if(m_puppetRoot != null)
-                m_puppetRoot.localScale = Vector3.one * p_scaleDifference;
+            if(!m_avatarReady)
+                return;
 
-            foreach(var l_pair in m_jointAnchors)
-                l_pair.Item1.connectedAnchor = l_pair.Item2 * p_scaleDifference;
+            Unragdoll();
+
+            m_puppetRoot.localScale = Vector3.one * p_relative;
         }
 
         void OnSeatPreSit(CVRSeat p_seat)
@@ -580,9 +577,9 @@ namespace ml_prm
                 bool l_bounciness = (Settings.Bounciness && WorldManager.IsSafeWorld());
                 m_physicsMaterial.dynamicFriction = (l_slipperiness ? 0f : c_defaultFriction);
                 m_physicsMaterial.staticFriction = (l_slipperiness ? 0f : c_defaultFriction);
-                m_physicsMaterial.frictionCombine = (l_slipperiness ? PhysicMaterialCombine.Minimum : PhysicMaterialCombine.Average);
+                m_physicsMaterial.frictionCombine = (l_slipperiness ? PhysicsMaterialCombine.Minimum : PhysicsMaterialCombine.Average);
                 m_physicsMaterial.bounciness = (l_bounciness ? 1f : 0f);
-                m_physicsMaterial.bounceCombine = (l_bounciness ? PhysicMaterialCombine.Maximum : PhysicMaterialCombine.Average);
+                m_physicsMaterial.bounceCombine = (l_bounciness ? PhysicsMaterialCombine.Maximum : PhysicsMaterialCombine.Average);
             }
         }
 
@@ -607,15 +604,6 @@ namespace ml_prm
             m_inAir = false;
         }
 
-        void OnGestureGrabChanged(bool p_state)
-        {
-            if(m_avatarReady && m_ragdolled && !p_state)
-            {
-                foreach(var l_hanlder in m_ragdollBodyHandlers)
-                    l_hanlder.Detach();
-            }
-        }
-
         // Arbitrary
         public bool IsRagdolled() => (m_avatarReady && m_ragdolled);
 
@@ -634,11 +622,6 @@ namespace ml_prm
                 Vector3 l_velocity = (BetterBetterCharacterController.Instance.IsSitting() ? m_seatVelocity : BetterBetterCharacterController.Instance.velocity);
                 l_velocity *= (WorldManager.IsSafeWorld() ? Settings.VelocityMultiplier : 1f);
                 l_velocity = Vector3.ClampMagnitude(l_velocity, WorldManager.GetMovementLimit());
-                if(Settings.ViewVelocity && WorldManager.IsSafeWorld())
-                {
-                    float l_mag = l_velocity.magnitude;
-                    l_velocity = PlayerSetup.Instance.activeCam.transform.forward * l_mag;
-                }
 
                 Vector3 l_playerPos = PlayerSetup.Instance.transform.position;
                 Quaternion l_playerRot = PlayerSetup.Instance.transform.rotation;
@@ -661,8 +644,9 @@ namespace ml_prm
                 m_applyHipsRotation = IKSystem.Instance.applyOriginalHipRotation;
                 IKSystem.Instance.applyOriginalHipRotation = true;
 
-                PlayerSetup.Instance.AnimatorManager.CancelEmote = true;
-                m_ragdolledParameter?.SetValue(true);
+                m_animatorManager.CancelEmote = true;
+                if(m_ragdolledParameter != null)
+                    m_animatorManager.SetParameter(m_ragdolledParameter.name, true);
 
                 if(!WorldManager.IsSafeWorld())
                 {
@@ -711,14 +695,14 @@ namespace ml_prm
                 if(m_vrIK != null)
                     m_vrIK.solver.Reset();
 
-                m_ragdolledParameter?.SetValue(false);
+                if(m_ragdolledParameter != null)
+                    m_animatorManager.SetParameter(m_ragdolledParameter.name, false);
 
                 m_puppet.localPosition = Vector3.zero;
                 m_puppet.localRotation = Quaternion.identity;
 
                 foreach(RagdollBodypartHandler l_handler in m_ragdollBodyHandlers)
                 {
-                    l_handler.Detach();
                     l_handler.ClearFluidVolumes();
                     l_handler.SetAsKinematic(true);
                 }

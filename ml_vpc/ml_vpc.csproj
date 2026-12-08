@@ -6,7 +6,7 @@
     <AssemblyName>VideoPlayerCookies</AssemblyName>
     <Authors>SDraw</Authors>
     <Company>SDraw</Company>
-    <Version>1.0.5</Version>
+    <Version>1.1.0</Version>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -19,8 +19,11 @@
   </Target>
 
   <ItemGroup>
-    <EmbeddedResource Include="../js/mods_extension.js" Link="resources/mods_extension.js" />
-    <EmbeddedResource Include="resources/mod_menu.js" />
+    <None Remove="resources\icons\vpc_cookie.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="resources\icons\vpc_cookie.png" />
   </ItemGroup>
 
   <ItemGroup>
@@ -31,16 +34,6 @@
     </Reference>
     <Reference Include="Assembly-CSharp">
       <HintPath>$(CVRPath)/ChilloutVR_Data/Managed/Assembly-CSharp.dll</HintPath>
-      <Private>false</Private>
-      <SpecificVersion>false</SpecificVersion>
-    </Reference>
-    <Reference Include="cohtml.Net">
-      <HintPath>$(CVRPath)/ChilloutVR_Data/Managed/cohtml.Net.dll</HintPath>
-      <Private>false</Private>
-      <SpecificVersion>false</SpecificVersion>
-    </Reference>
-    <Reference Include="Cohtml.Runtime">
-      <HintPath>$(CVRPath)/ChilloutVR_Data/Managed/Cohtml.Runtime.dll</HintPath>
       <Private>false</Private>
       <SpecificVersion>false</SpecificVersion>
     </Reference>

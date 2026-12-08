@@ -161,7 +161,7 @@ namespace ml_prm
             }
 
             if(m_clips[l_index] != null)
-                m_audioSourceLocal.PlayOneShot(m_clips[l_index], Settings.ImpactVolume);
+                m_audioSourceLocal.PlayOneShot(m_clips[l_index], Settings.ImpactVolume * 0.01f);
 
             if(p_networked && Settings.ImpactSync)
             {
@@ -184,7 +184,7 @@ namespace ml_prm
             if(m_clips[p_soundIndex] != null)
             {
                 m_audioSourceRemote.transform.position = p_pos;
-                m_audioSourceRemote.PlayOneShot(m_clips[p_soundIndex], Settings.ImpactVolume);
+                m_audioSourceRemote.PlayOneShot(m_clips[p_soundIndex], Settings.ImpactVolume * 0.01f);
             }
         }
 

@@ -1,4 +1,5 @@
 using ABI.CCK.Components;
+using ABI_RC.Systems.ContentLoading;
 using ABI_RC.Systems.GameEventSystem;
 using System;
 using UnityEngine;
@@ -13,15 +14,15 @@ namespace ml_prm
 
         internal static void Init()
         {
-            CVRGameEventSystem.World.OnLoad.AddListener(OnWorldLoad);
+            CVRGameEventSystem.World.OnWorldLoad.AddListener(OnWorldLoad);
         }
 
         internal static void DeInit()
         {
-            CVRGameEventSystem.World.OnLoad.RemoveListener(OnWorldLoad);
+            CVRGameEventSystem.World.OnWorldLoad.RemoveListener(OnWorldLoad);
         }
 
-        static void OnWorldLoad(string p_id)
+        static void OnWorldLoad(string p_id, WorldLoader.WorldLoadIntent p_intent)
         {
             try
             {

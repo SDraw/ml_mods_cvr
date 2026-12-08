@@ -21,23 +21,25 @@ namespace ml_pin
 
         bool m_loaded = false;
         readonly AudioClip[] m_clips = null;
-        int[] m_clipDelays = null;
-        int[] m_playTicks = null;
+        readonly int[] m_clipDelays = null;
+        readonly int[] m_playTicks = null;
+
+        const int c_clipsCount = 4;
 
         internal SoundManager()
         {
-            m_clips = new AudioClip[4];
-            for(int i = 0; i < 4; i++)
+            m_clips = new AudioClip[c_clipsCount];
+            for(int i = 0; i < c_clipsCount; i++)
                 m_clips[i] = null;
 
-            m_clipDelays = new int[4];
+            m_clipDelays = new int[c_clipsCount];
             m_clipDelays[(int)SoundType.PlayerJoin] = 708;
             m_clipDelays[(int)SoundType.PlayerLeave] = 380;
             m_clipDelays[(int)SoundType.FriendJoin] = 708;
             m_clipDelays[(int)SoundType.FriendLeave] = 380;
 
-            m_playTicks = new int[4];
-            for(int i = 0; i < 4; i++)
+            m_playTicks = new int[c_clipsCount];
+            for(int i = 0; i < c_clipsCount; i++)
                 m_playTicks[i] = 0;
         }
         public void LoadSounds()
@@ -85,13 +87,13 @@ namespace ml_pin
                     if(l_tick - m_playTicks[(int)p_type] > m_clipDelays[(int)p_type])
                     {
                         m_playTicks[(int)p_type] = l_tick;
-                        InterfaceAudio.Instance.UserInterfaceAudio.PlayOneShot(m_clips[(int)p_type], Settings.Volume);
+                        InterfaceAudio.Instance.UserInterfaceAudio.PlayOneShot(m_clips[(int)p_type], Settings.Volume * 0.01f);
                     }
                 }
                 else
                 {
                     m_playTicks[(int)p_type] = Environment.TickCount;
-                    InterfaceAudio.Instance.UserInterfaceAudio.PlayOneShot(m_clips[(int)p_type], Settings.Volume);
+                    InterfaceAudio.Instance.UserInterfaceAudio.PlayOneShot(m_clips[(int)p_type], Settings.Volume * 0.01f);
                 }
             }
         }

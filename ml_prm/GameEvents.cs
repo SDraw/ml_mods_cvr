@@ -34,7 +34,6 @@ namespace ml_prm
 
         public static readonly GameEvent OnAvatarPreReuse = new GameEvent();
         public static readonly GameEvent OnAvatarPostReuse = new GameEvent();
-        public static readonly GameEvent<float> OnIKScaling = new GameEvent<float>();
         public static readonly GameEvent<CVRSeat> OnSeatPreSit = new GameEvent<CVRSeat>();
         public static readonly GameEvent OnCalibrationStart = new GameEvent();
         public static readonly GameEvent OnWorldPreSpawn = new GameEvent();
@@ -52,12 +51,6 @@ namespace ml_prm
                     typeof(IKSystem).GetMethod(nameof(IKSystem.ReinitializeAvatar), BindingFlags.Instance | BindingFlags.Public),
                     new HarmonyLib.HarmonyMethod(typeof(GameEvents).GetMethod(nameof(OnAvatarReinitialize_Prefix), BindingFlags.Static | BindingFlags.NonPublic)),
                     new HarmonyLib.HarmonyMethod(typeof(GameEvents).GetMethod(nameof(OnAvatarReinitialize_Postfix), BindingFlags.Static | BindingFlags.NonPublic))
-                );
-
-                p_instance.Patch(
-                    typeof(PlayerSetup).GetMethod("SetupIKScaling", BindingFlags.Instance | BindingFlags.NonPublic),
-                    null,
-                    new HarmonyLib.HarmonyMethod(typeof(GameEvents).GetMethod(nameof(OnSetupIKScaling_Postfix), BindingFlags.Static | BindingFlags.NonPublic))
                 );
 
                 p_instance.Patch(
@@ -124,18 +117,6 @@ namespace ml_prm
             try
             {
                 OnAvatarPostReuse.Invoke();
-            }
-            catch(Exception e)
-            {
-                MelonLoader.MelonLogger.Error(e);
-            }
-        }
-
-        static void OnSetupIKScaling_Postfix(ref UnityEngine.Vector3 ___scaleDifference)
-        {
-            try
-            {
-                OnIKScaling.Invoke(1f + ___scaleDifference.y);
             }
             catch(Exception e)
             {

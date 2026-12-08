@@ -1,10 +1,9 @@
-using ABI_RC.Core.InteractionSystem;
 using System;
 using System.Collections.Generic;
 
 namespace ml_amt
 {
-    static class Settings
+    static internal class Settings
     {
         internal class SettingEvent<T>
         {
@@ -14,152 +13,67 @@ namespace ml_amt
             public void Invoke(T p_value) => m_action?.Invoke(p_value);
         }
 
-        enum ModSetting
+        internal enum ModSetting
         {
             CrouchLimit,
-            ProneLimit,
-            IKOverrideFly,
-            IKOverrideJump,
-            MassCenter
+            ProneLimit
         };
 
-        public static float CrouchLimit { get; private set; } = 0.75f;
-        public static float ProneLimit { get; private set; } = 0.4f;
-        public static bool IKOverrideFly { get; private set; } = true;
-        public static bool IKOverrideJump { get; private set; } = true;
-        public static bool MassCenter { get; private set; } = true;
+        static bool ms_ready = false;
 
         static MelonLoader.MelonPreferences_Category ms_category = null;
         static List<MelonLoader.MelonPreferences_Entry> ms_entries = null;
 
-        public static readonly SettingEvent<float> OnCrouchLimitChanged = new SettingEvent<float>();
-        public static readonly SettingEvent<float> OnProneLimitChanged = new SettingEvent<float>();
-        public static readonly SettingEvent<bool> OnIKOverrideFlyChanged = new SettingEvent<bool>();
-        public static readonly SettingEvent<bool> OnIKOverrideJumpChanged = new SettingEvent<bool>();
-        public static readonly SettingEvent<bool> OnDetectEmotesChanged = new SettingEvent<bool>();
-        public static readonly SettingEvent<bool> OnMassCenterChanged = new SettingEvent<bool>();
+        static int ms_crouchLimit = 75;
+        static int ms_proneLimit = 40;
+
+        public static readonly SettingEvent<int> OnCrouchLimitChange = new SettingEvent<int>();
+        public static readonly SettingEvent<int> OnProneLimitChange = new SettingEvent<int>();
 
         internal static void Init()
         {
-            ms_category = MelonLoader.MelonPreferences.CreateCategory("AMT", null, true);
+            if(ms_ready)
+                return;
+
+            ms_category = MelonLoader.MelonPreferences.CreateCategory("AvatarMotionTweaker", null, true);
 
             ms_entries = new List<MelonLoader.MelonPreferences_Entry>()
             {
-                ms_category.CreateEntry(ModSetting.CrouchLimit.ToString(), (int)(CrouchLimit * 100f)),
-                ms_category.CreateEntry(ModSetting.ProneLimit.ToString(), (int)(ProneLimit * 100f)),
-                ms_category.CreateEntry(ModSetting.IKOverrideFly.ToString(), IKOverrideFly),
-                ms_category.CreateEntry(ModSetting.IKOverrideJump.ToString(), IKOverrideJump),
-                ms_category.CreateEntry(ModSetting.MassCenter.ToString(), MassCenter)
+                ms_category.CreateEntry(ModSetting.CrouchLimit.ToString(), ms_crouchLimit),
+                ms_category.CreateEntry(ModSetting.ProneLimit.ToString(), ms_proneLimit)
             };
 
-            CrouchLimit = ((int)ms_entries[(int)ModSetting.CrouchLimit].BoxedValue) * 0.01f;
-            ProneLimit = ((int)ms_entries[(int)ModSetting.ProneLimit].BoxedValue) * 0.01f;
-            IKOverrideFly = (bool)ms_entries[(int)ModSetting.IKOverrideFly].BoxedValue;
-            IKOverrideJump = (bool)ms_entries[(int)ModSetting.IKOverrideJump].BoxedValue;
-            MassCenter = (bool)ms_entries[(int)ModSetting.MassCenter].BoxedValue;
+            ms_crouchLimit = Math.Clamp((int)ms_entries[(int)ModSetting.CrouchLimit].BoxedValue, 0, 100);
+            ms_proneLimit = Math.Clamp((int)ms_entries[(int)ModSetting.ProneLimit].BoxedValue, 0, 100);
 
-            MelonLoader.MelonCoroutines.Start(WaitMainMenuUi());
+            ms_ready = true;
         }
 
-        static System.Collections.IEnumerator WaitMainMenuUi()
+        static void UpdateEntry<T>(ModSetting p_setting, T p_value)
         {
-            while(ViewManager.Instance == null)
-                yield return null;
-            while(ViewManager.Instance.cohtmlView == null)
-                yield return null;
-            while(ViewManager.Instance.cohtmlView.Listener == null)
-                yield return null;
-
-            ViewManager.Instance.cohtmlView.Listener.ReadyForBindings += () =>
-            {
-                ViewManager.Instance.cohtmlView.View.BindCall("OnSliderUpdate_" + ms_category.Identifier, new Action<string, string>(OnSliderUpdate));
-                ViewManager.Instance.cohtmlView.View.BindCall("OnToggleUpdate_" + ms_category.Identifier, new Action<string, string>(OnToggleUpdate));
-            };
-            ViewManager.Instance.cohtmlView.Listener.FinishLoad += (_) =>
-            {
-                ViewManager.Instance.cohtmlView.View.ExecuteScript(ResourcesHandler.GetEmbeddedResource("mods_extension.js"));
-                ViewManager.Instance.cohtmlView.View.ExecuteScript(ResourcesHandler.GetEmbeddedResource("mod_menu.js"));
-                MelonLoader.MelonCoroutines.Start(UpdateMenuSettings());
-            };
+            if(ms_entries != null)
+                ms_entries[(int)p_setting].BoxedValue = p_value;
         }
 
-        static System.Collections.IEnumerator UpdateMenuSettings()
+        public static int CrouchLimit
         {
-            while(!ViewManager.Instance.IsReady || !ViewManager.Instance.IsViewShown)
-                yield return null;
-
-            foreach(var l_entry in ms_entries)
-                ViewManager.Instance.cohtmlView.View.TriggerEvent("updateModSetting", ms_category.Identifier, l_entry.DisplayName, l_entry.GetValueAsString());
-        }
-
-        static void OnSliderUpdate(string p_name, string p_value)
-        {
-            try
+            get => ms_crouchLimit;
+            set
             {
-                if(Enum.TryParse(p_name, out ModSetting l_setting) && int.TryParse(p_value, out int l_value))
-                {
-                    switch(l_setting)
-                    {
-                        case ModSetting.CrouchLimit:
-                        {
-                            CrouchLimit = l_value * 0.01f;
-                            OnCrouchLimitChanged.Invoke(CrouchLimit);
-                        }
-                        break;
-
-                        case ModSetting.ProneLimit:
-                        {
-                            ProneLimit = l_value * 0.01f;
-                            OnProneLimitChanged.Invoke(ProneLimit);
-                        }
-                        break;
-                    }
-
-                    ms_entries[(int)l_setting].BoxedValue = l_value;
-                }
-            }
-            catch(Exception e)
-            {
-                MelonLoader.MelonLogger.Error(e);
+                ms_crouchLimit = Math.Clamp(value, 0, 100);
+                OnCrouchLimitChange.Invoke(ms_crouchLimit);
+                UpdateEntry(ModSetting.CrouchLimit, ms_crouchLimit);
             }
         }
 
-        static void OnToggleUpdate(string p_name, string p_value)
+        public static int ProneLimit
         {
-            try
+            get => ms_proneLimit;
+            set
             {
-                if(Enum.TryParse(p_name, out ModSetting l_setting) && bool.TryParse(p_value, out bool l_value))
-                {
-                    switch(l_setting)
-                    {
-                        case ModSetting.IKOverrideFly:
-                        {
-                            IKOverrideFly = l_value;
-                            OnIKOverrideFlyChanged.Invoke(l_value);
-                        }
-                        break;
-
-                        case ModSetting.IKOverrideJump:
-                        {
-                            IKOverrideJump = l_value;
-                            OnIKOverrideJumpChanged.Invoke(IKOverrideJump);
-                        }
-                        break;
-
-                        case ModSetting.MassCenter:
-                        {
-                            MassCenter = l_value;
-                            OnMassCenterChanged.Invoke(MassCenter);
-                        }
-                        break;
-                    }
-
-                    ms_entries[(int)l_setting].BoxedValue = l_value;
-                }
-            }
-            catch(Exception e)
-            {
-                MelonLoader.MelonLogger.Error(e);
+                ms_proneLimit = Math.Clamp(value, 0, 100);
+                OnProneLimitChange.Invoke(ms_proneLimit);
+                UpdateEntry(ModSetting.ProneLimit, ms_proneLimit);
             }
         }
     }

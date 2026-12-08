@@ -11,7 +11,7 @@ using UnityEngine;
 namespace ml_pmc
 {
     [DisallowMultipleComponent]
-    class PoseCopycat : MonoBehaviour
+    public class PoseCopycat : MonoBehaviour
     {
         public class CopycatEvent<T1>
         {
@@ -23,8 +23,8 @@ namespace ml_pmc
 
         static readonly Vector4 ms_pointVector = new Vector4(0f, 0f, 0f, 1f);
 
-        static PoseCopycat ms_instance = null;
-        internal static readonly CopycatEvent<bool> OnCopycatChanged = new CopycatEvent<bool>();
+        public static PoseCopycat Instance { get; private set; } = null;
+        public static readonly CopycatEvent<bool> OnCopycatChanged = new CopycatEvent<bool>();
 
         Animator m_animator = null;
         VRIK m_vrIk = null;
@@ -36,7 +36,6 @@ namespace ml_pmc
 
         bool m_active = false;
         float m_distanceLimit = float.MaxValue;
-        bool m_fingerTracking = false;
 
         HumanPoseHandler m_poseHandler = null;
         HumanPose m_pose;
@@ -44,13 +43,13 @@ namespace ml_pmc
 
         void Awake()
         {
-            if(ms_instance != null)
+            if(Instance != null)
             {
                 DestroyImmediate(this);
                 return;
             }
 
-            ms_instance = this;
+            Instance = this;
             DontDestroyOnLoad(this);
         }
 
@@ -61,13 +60,11 @@ namespace ml_pmc
             GameEvents.OnAvatarPreReuse.AddListener(this.OnAvatarPreReuse);
             GameEvents.OnAvatarPostReuse.AddListener(this.OnAvatarPostReuse);
             GameEvents.OnPostLocalPlayerMovementDataUpdate.AddListener(this.OnMovementDataUpdate);
-
-            ModUi.OnTargetSelect.AddListener(this.OnTargetSelect);
         }
         void OnDestroy()
         {
-            if(ms_instance == this)
-                ms_instance = null;
+            if(Instance == this)
+                Instance = null;
 
             m_poseHandler?.Dispose();
             m_poseHandler = null;
@@ -85,8 +82,6 @@ namespace ml_pmc
             GameEvents.OnAvatarPreReuse.RemoveListener(this.OnAvatarPreReuse);
             GameEvents.OnAvatarPostReuse.RemoveListener(this.OnAvatarPostReuse);
             GameEvents.OnPostLocalPlayerMovementDataUpdate.RemoveListener(this.OnMovementDataUpdate);
-
-            ModUi.OnTargetSelect.RemoveListener(this.OnTargetSelect);
         }
 
         // Unity events
@@ -102,13 +97,11 @@ namespace ml_pmc
 
                     bool l_mirror = Settings.MirrorPose;
 
-                    if(Settings.Gestures)
+                    if(Settings.CopyGestures)
                     {
                         CVRInputManager.Instance.gestureLeft = (l_mirror ? m_puppetParser.GetRightGesture() : m_puppetParser.GetLeftGesture());
                         CVRInputManager.Instance.gestureRight = (l_mirror ? m_puppetParser.GetLeftGesture() : m_puppetParser.GetRightGesture());
                     }
-
-                    m_fingerTracking = m_puppetParser.HasFingerTracking();
 
                     Matrix4x4 l_offset = m_puppetParser.GetLastOffset();
                     Vector3 l_pos = l_offset * ms_pointVector;
@@ -123,10 +116,10 @@ namespace ml_pmc
 
                     Matrix4x4 l_result = PlayerSetup.Instance.transform.GetMatrix() * Matrix4x4.TRS(l_pos, l_rot, Vector3.one);
 
-                    if(Settings.Position && !m_sitting && !m_puppetParser.IsSitting() && Utils.IsWorldSafe() && Utils.IsCombatSafe())
+                    if(Settings.CopyPosition && !m_sitting && !m_puppetParser.IsSitting() && Utils.IsWorldSafe() && Utils.IsCombatSafe())
                         PlayerSetup.Instance.transform.position = l_result * ms_pointVector;
 
-                    if(Settings.Rotation && !m_sitting && !m_puppetParser.IsSitting() && Utils.IsCombatSafe())
+                    if(Settings.CopyRotation && !m_sitting && !m_puppetParser.IsSitting() && Utils.IsCombatSafe())
                     {
                         if(m_inVr)
                         {
@@ -155,8 +148,6 @@ namespace ml_pmc
 
                 m_puppetParser.GetPose().CopyTo(ref m_pose);
 
-                if(m_fingerTracking)
-                    m_puppetParser.GetFingerMuscles(ref m_pose.muscles);
                 if(Settings.MirrorPose)
                     Utils.MirrorPose(ref m_pose);
 
@@ -188,7 +179,6 @@ namespace ml_pmc
                 m_poseHandler = null;
 
                 m_distanceLimit = float.MaxValue;
-                m_fingerTracking = false;
                 m_pose = new HumanPose();
             }
             catch(System.Exception e)
@@ -269,7 +259,7 @@ namespace ml_pmc
         }
 
         // Ui events
-        void OnTargetSelect(string p_id)
+        public void RequestTarget(string p_id)
         {
             if(m_active)
                 SetTarget(null);
@@ -284,16 +274,16 @@ namespace ml_pmc
                             if(Utils.IsInSight(BetterBetterCharacterController.Instance.KinematicTriggerProxy.Collider, l_playerEntity.PuppetMaster.GetComponent<CapsuleCollider>(), Utils.GetWorldMovementLimit()))
                                 SetTarget(l_playerEntity.PuppetMaster);
                             else
-                                ModUi.ShowAlert("Selected player is too far away or obstructed");
+                                MenuUI.ShowAlert("Selected player is too far away or obstructed");
                         }
                         else
-                            ModUi.ShowAlert("Selected player isn't connected or ready yet");
+                            MenuUI.ShowAlert("Selected player isn't connected or ready yet");
                     }
                     else
-                        ModUi.ShowAlert("Selected player isn't your friend");
+                        MenuUI.ShowAlert("Selected player isn't your friend");
                 }
                 else
-                    ModUi.ShowAlert("Local avatar isn't ready yet");
+                    MenuUI.ShowAlert("Local avatar isn't ready yet");
             }
         }
 
@@ -358,7 +348,6 @@ namespace ml_pmc
                         }
 
                         RestoreIK();
-                        m_fingerTracking = false;
 
                         m_active = false;
                         OnCopycatChanged.Invoke(m_active);

@@ -16,7 +16,7 @@ namespace ml_pin
             "DoorClose.wav"
         };
 
-        public static void ExtractAudioResources()
+        public static void ExtractAudio()
         {
             string l_dirPath = MelonLoader.Utils.MelonEnvironment.UserDataDirectory;
             if(!Directory.Exists(l_dirPath))
@@ -60,25 +60,6 @@ namespace ml_pin
             {
                 MelonLoader.MelonLogger.Warning("Unable to write '" + p_path + "' file, problems can occur.");
             }
-        }
-
-        public static string GetEmbeddedResource(string p_name)
-        {
-            string l_result = "";
-            Assembly l_assembly = Assembly.GetExecutingAssembly();
-
-            try
-            {
-                Stream l_libraryStream = l_assembly.GetManifestResourceStream(ms_namespace + ".resources." + p_name);
-                StreamReader l_streadReader = new StreamReader(l_libraryStream);
-                l_result = l_streadReader.ReadToEnd();
-            }
-            catch(Exception e)
-            {
-                MelonLoader.MelonLogger.Error(e);
-            }
-
-            return l_result;
         }
     }
 }

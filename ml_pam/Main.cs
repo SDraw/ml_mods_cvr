@@ -8,12 +8,12 @@ namespace ml_pam
 
         public override void OnInitializeMelon()
         {
+            Settings.Init();
             GameEvents.Init(HarmonyInstance);
         }
 
         public override void OnLateInitializeMelon()
         {
-            Settings.Init();
             MelonLoader.MelonCoroutines.Start(WaitForRootLogic());
         }
 
@@ -24,6 +24,7 @@ namespace ml_pam
             while(ABI_RC.Core.Player.PlayerSetup.Instance == null)
                 yield return null;
 
+            MenuUI.Init();
             m_mover = new GameObject("[PickupArmMovement]").AddComponent<ArmMover>();
         }
 

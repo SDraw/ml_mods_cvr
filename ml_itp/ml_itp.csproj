@@ -8,6 +8,7 @@
     <Product>IndexTrackpadParams</Product>
     <PackageId>IndexTrackpadParams</PackageId>
     <AssemblyName>IndexTrackpadParams</AssemblyName>
+    <Version>1.1.0</Version>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">

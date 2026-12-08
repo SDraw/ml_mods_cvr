@@ -15,7 +15,6 @@ namespace ml_pmc
 
         public override void OnLateInitializeMelon()
         {
-            ModUi.Init();
             MelonLoader.MelonCoroutines.Start(WaitForLocalPlayer());
         }
 
@@ -24,6 +23,7 @@ namespace ml_pmc
             while(PlayerSetup.Instance == null)
                 yield return null;
 
+            MenuUI.Init();
             m_poseCopycat = new GameObject("[PlayerMovementCopycat]").AddComponent<PoseCopycat>();
         }
 

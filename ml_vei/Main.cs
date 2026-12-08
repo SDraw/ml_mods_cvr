@@ -9,6 +9,8 @@ namespace ml_vei
     {
         public override void OnInitializeMelon()
         {
+            Settings.Init();
+
             HarmonyInstance.Patch(
                 typeof(CVRXRModule).GetMethod("Update_Gestures_Vive", BindingFlags.Instance | BindingFlags.NonPublic),
                 null,
@@ -18,7 +20,7 @@ namespace ml_vei
 
         public override void OnLateInitializeMelon()
         {
-            Settings.Init();
+            MenuUI.Init();
         }
 
         static void OnViveGesturesUpdate_Postfix(ref CVRXRModule __instance)

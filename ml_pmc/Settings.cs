@@ -15,119 +15,143 @@ namespace ml_pmc
 
         public enum ModSetting
         {
-            Position,
-            Rotation,
-            Gestures,
+            CopyPosition,
+            CopyRotation,
+            CopyGestures,
             LookAtMix,
             MirrorPose,
             MirrorPosition,
             MirrorRotation
         }
 
-        public static bool Position { get; private set; } = true;
-        public static bool Rotation { get; private set; } = true;
-        public static bool Gestures { get; private set; } = true;
-        public static bool LookAtMix { get; private set; } = true;
-        public static bool MirrorPose { get; private set; } = false;
-        public static bool MirrorPosition { get; private set; } = false;
-        public static bool MirrorRotation { get; private set; } = false;
+        static bool ms_ready = false;
+        static MelonLoader.MelonPreferences_Category ms_category = null;
+        static List<MelonLoader.MelonPreferences_Entry> ms_entries = null;
 
-        public static readonly SettingEvent<bool> OnPositionChanged = new SettingEvent<bool>();
-        public static readonly SettingEvent<bool> OnRotationChanged = new SettingEvent<bool>();
-        public static readonly SettingEvent<bool> OnGesturesChanged = new SettingEvent<bool>();
+        static bool ms_copyPosition = true;
+        static bool ms_copyRotation = true;
+        static bool ms_copyGestrues = true;
+        static bool ms_lookAtMix = true;
+        static bool ms_mirrorPose = false;
+        static bool ms_mirrorPosition = false;
+        static bool ms_mirrorRotation = false;
+
+        public static readonly SettingEvent<bool> OnCopyPositionChanged = new SettingEvent<bool>();
+        public static readonly SettingEvent<bool> OnCopyRotationChanged = new SettingEvent<bool>();
+        public static readonly SettingEvent<bool> OnCopyGesturesChanged = new SettingEvent<bool>();
         public static readonly SettingEvent<bool> OnLookAtMixChanged = new SettingEvent<bool>();
         public static readonly SettingEvent<bool> OnMirrorPoseChanged = new SettingEvent<bool>();
         public static readonly SettingEvent<bool> OnMirrorPositionChanged = new SettingEvent<bool>();
         public static readonly SettingEvent<bool> OnMirrorRotationChanged = new SettingEvent<bool>();
 
-        static MelonLoader.MelonPreferences_Category ms_category = null;
-        static List<MelonLoader.MelonPreferences_Entry> ms_entries = null;
-
         internal static void Init()
         {
-            ms_category = MelonLoader.MelonPreferences.CreateCategory("PMC", null, true);
+            if(ms_ready)
+                return;
+
+            ms_category = MelonLoader.MelonPreferences.CreateCategory("PlayerMovementCopycat", null, true);
             ms_entries = new List<MelonLoader.MelonPreferences_Entry>()
             {
-                ms_category.CreateEntry(ModSetting.Position.ToString(), Position),
-                ms_category.CreateEntry(ModSetting.Rotation.ToString(), Rotation),
-                ms_category.CreateEntry(ModSetting.Gestures.ToString(), Gestures),
-                ms_category.CreateEntry(ModSetting.LookAtMix.ToString(), LookAtMix),
-                ms_category.CreateEntry(ModSetting.MirrorPose.ToString(), MirrorPose),
-                ms_category.CreateEntry(ModSetting.MirrorPosition.ToString(), MirrorPosition),
-                ms_category.CreateEntry(ModSetting.MirrorRotation.ToString(), MirrorRotation),
+                ms_category.CreateEntry(ModSetting.CopyPosition.ToString(), ms_copyPosition),
+                ms_category.CreateEntry(ModSetting.CopyRotation.ToString(), ms_copyRotation),
+                ms_category.CreateEntry(ModSetting.CopyGestures.ToString(), ms_copyGestrues),
+                ms_category.CreateEntry(ModSetting.LookAtMix.ToString(), ms_lookAtMix),
+                ms_category.CreateEntry(ModSetting.MirrorPose.ToString(), ms_mirrorPose),
+                ms_category.CreateEntry(ModSetting.MirrorPosition.ToString(), ms_mirrorPosition),
+                ms_category.CreateEntry(ModSetting.MirrorRotation.ToString(), ms_mirrorRotation),
             };
 
-            Position = (bool)ms_entries[(int)ModSetting.Position].BoxedValue;
-            Rotation = (bool)ms_entries[(int)ModSetting.Rotation].BoxedValue;
-            Gestures = (bool)ms_entries[(int)ModSetting.Gestures].BoxedValue;
-            LookAtMix = (bool)ms_entries[(int)ModSetting.LookAtMix].BoxedValue;
-            MirrorPose = (bool)ms_entries[(int)ModSetting.MirrorPose].BoxedValue;
-            MirrorPosition = (bool)ms_entries[(int)ModSetting.MirrorPosition].BoxedValue;
-            MirrorRotation = (bool)ms_entries[(int)ModSetting.MirrorRotation].BoxedValue;
+            ms_copyPosition = (bool)ms_entries[(int)ModSetting.CopyPosition].BoxedValue;
+            ms_copyRotation = (bool)ms_entries[(int)ModSetting.CopyRotation].BoxedValue;
+            ms_copyGestrues = (bool)ms_entries[(int)ModSetting.CopyGestures].BoxedValue;
+            ms_lookAtMix = (bool)ms_entries[(int)ModSetting.LookAtMix].BoxedValue;
+            ms_mirrorPose = (bool)ms_entries[(int)ModSetting.MirrorPose].BoxedValue;
+            ms_mirrorPosition = (bool)ms_entries[(int)ModSetting.MirrorPosition].BoxedValue;
+            ms_mirrorRotation = (bool)ms_entries[(int)ModSetting.MirrorRotation].BoxedValue;
+
+            ms_ready = true;
         }
 
-        public static void SetSetting(ModSetting p_setting, object p_value)
+        static void UpdateEntry<T>(ModSetting p_setting, T p_value)
         {
-            try
+            if(ms_entries != null)
+                ms_entries[(int)p_setting].BoxedValue = p_value;
+        }
+
+        public static bool CopyPosition
+        {
+            get => ms_copyPosition;
+            set
             {
-                switch(p_setting)
-                {
-                    case ModSetting.Position:
-                    {
-                        Position = (bool)p_value;
-                        OnPositionChanged.Invoke(Position);
-                    }
-                    break;
-
-                    case ModSetting.Rotation:
-                    {
-                        Rotation = (bool)p_value;
-                        OnRotationChanged.Invoke(Rotation);
-                        break;
-                    }
-
-                    case ModSetting.Gestures:
-                    {
-                        Gestures = (bool)p_value;
-                        OnGesturesChanged.Invoke(Gestures);
-                    }
-                    break;
-
-                    case ModSetting.LookAtMix:
-                    {
-                        LookAtMix = (bool)p_value;
-                        OnLookAtMixChanged.Invoke(LookAtMix);
-                    }
-                    break;
-
-                    case ModSetting.MirrorPose:
-                    {
-                        MirrorPose = (bool)p_value;
-                        OnMirrorPoseChanged.Invoke(MirrorPose);
-                    }
-                    break;
-
-                    case ModSetting.MirrorPosition:
-                    {
-                        MirrorPosition = (bool)p_value;
-                        OnMirrorPositionChanged.Invoke(MirrorPosition);
-                    }
-                    break;
-
-                    case ModSetting.MirrorRotation:
-                    {
-                        MirrorRotation = (bool)p_value;
-                        OnMirrorRotationChanged.Invoke(MirrorRotation);
-                    }
-                    break;
-                }
-
-                if(ms_entries != null)
-                    ms_entries[(int)p_setting].BoxedValue = p_value;
+                ms_copyPosition = value;
+                OnCopyPositionChanged.Invoke(ms_copyPosition);
+                UpdateEntry(ModSetting.CopyPosition, ms_copyPosition);
             }
-            catch(Exception e)
+        }
+
+        public static bool CopyRotation
+        {
+            get => ms_copyRotation;
+            set
             {
-                MelonLoader.MelonLogger.Error(e);
+                ms_copyRotation = value;
+                OnCopyRotationChanged.Invoke(ms_copyRotation);
+                UpdateEntry(ModSetting.CopyRotation, ms_copyRotation);
+            }
+        }
+
+        public static bool CopyGestures
+        {
+            get => ms_copyGestrues;
+            set
+            {
+                ms_copyGestrues = value;
+                OnCopyGesturesChanged.Invoke(ms_copyGestrues);
+                UpdateEntry(ModSetting.CopyGestures, ms_copyGestrues);
+            }
+        }
+
+        public static bool LookAtMix
+        {
+            get => ms_lookAtMix;
+            set
+            {
+                ms_lookAtMix = value;
+                OnLookAtMixChanged.Invoke(ms_lookAtMix);
+                UpdateEntry(ModSetting.LookAtMix, ms_lookAtMix);
+            }
+        }
+
+        public static bool MirrorPose
+        {
+            get => ms_mirrorPose;
+            set
+            {
+                ms_mirrorPose = value;
+                OnMirrorPoseChanged.Invoke(ms_mirrorPose);
+                UpdateEntry(ModSetting.MirrorPose, ms_mirrorPose);
+            }
+        }
+
+        public static bool MirrorPosition
+        {
+            get => ms_mirrorPosition;
+            set
+            {
+                ms_mirrorPosition = value;
+                OnMirrorPositionChanged.Invoke(ms_mirrorPosition);
+                UpdateEntry(ModSetting.MirrorPosition, ms_mirrorPosition);
+            }
+        }
+
+        public static bool MirrorRotation
+        {
+            get => ms_mirrorRotation;
+            set
+            {
+                ms_mirrorRotation = value;
+                OnMirrorRotationChanged.Invoke(ms_mirrorRotation);
+                UpdateEntry(ModSetting.MirrorRotation, ms_mirrorRotation);
             }
         }
     }

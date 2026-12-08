@@ -3,7 +3,6 @@ using ABI_RC.Core;
 using ABI_RC.Core.Player;
 using ABI_RC.Systems.Movement;
 using NAK.Contacts;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace ml_prm
@@ -12,7 +11,6 @@ namespace ml_prm
     class RagdollBodypartHandler : MonoBehaviour
     {
         const string c_ragdollPointerType = "ragdoll";
-        const string c_grabPointerType = "grab";
 
         bool m_ready = false;
 
@@ -20,12 +18,6 @@ namespace ml_prm
         Collider m_collider = null;
         PhysicsInfluencer m_physicsInfluencer = null;
         ContactReceiver m_contactReciever = null;
-
-        bool m_attached = false;
-        Transform m_attachTransform = null;
-        ContactSender m_attachedSender = null;
-        FixedJoint m_attachJoint = null;
-        static List<ContactSender> ms_attachedSenders = new List<ContactSender>();
 
         public bool UseBuoyancy { get; set; } = false;
 
@@ -57,7 +49,7 @@ namespace ml_prm
                 m_contactReciever.height = l_constactShape.height;
                 m_contactReciever.boxSize = l_constactShape.boxSize;
 
-                m_contactReciever.collisionTags = new string[] { c_ragdollPointerType, c_grabPointerType };
+                m_contactReciever.collisionTags = new string[] { c_ragdollPointerType };
                 m_contactReciever.receiverType = ReceiverType.Constant;
                 m_contactReciever.contentTypes = ContentType.World | ContentType.Avatar | ContentType.Prop;
                 m_contactReciever.SourceContentType = ContentType.Player;
@@ -89,17 +81,6 @@ namespace ml_prm
             }
         }
 
-        void OnDestroy()
-        {
-            Detach();
-        }
-
-        void Update()
-        {
-            if(m_attached && ((m_attachedSender == null) || !m_attachedSender.isActiveAndEnabled))
-                Detach();
-        }
-
         void OnCollisionEnter(Collision p_col)
         {
             if(Settings.ImpactSounds && m_ready && !m_rigidBody.isKinematic && (p_col.gameObject.layer != CVRLayers.PlayerClone))
@@ -126,13 +107,6 @@ namespace ml_prm
                                     RagdollController.Instance.Ragdoll();
                             }
                             break;
-
-                            case c_grabPointerType:
-                            {
-                                if(!m_attached && RagdollController.Instance.IsRagdolled() && RestrictionsCheck(l_sender.transform.root))
-                                    Attach(l_sender);
-                            }
-                            break;
                         }
                     }
                 }
@@ -142,7 +116,7 @@ namespace ml_prm
         // Arbitrary
         public bool IsReady() => ((m_rigidBody != null) && (m_collider != null) && (m_physicsInfluencer != null) && m_physicsInfluencer.IsReady());
 
-        public void SetColliderMaterial(PhysicMaterial p_material)
+        public void SetColliderMaterial(PhysicsMaterial p_material)
         {
             if(m_collider != null)
             {
@@ -167,7 +141,7 @@ namespace ml_prm
         public void SetVelocity(Vector3 p_vec)
         {
             if(m_rigidBody != null)
-                m_rigidBody.velocity = p_vec;
+                m_rigidBody.linearVelocity = p_vec;
         }
 
         public void SetAngularVelocity(Vector3 p_vec)
@@ -186,7 +160,7 @@ namespace ml_prm
         {
             if(m_rigidBody != null)
             {
-                m_rigidBody.drag = p_value;
+                m_rigidBody.linearDamping = p_value;
                 m_rigidBody.WakeUp();
             }
             if(m_physicsInfluencer != null)
@@ -197,7 +171,7 @@ namespace ml_prm
         {
             if(m_rigidBody != null)
             {
-                m_rigidBody.angularDrag = p_value;
+                m_rigidBody.angularDamping = p_value;
                 m_rigidBody.WakeUp();
             }
             if(m_physicsInfluencer != null)
@@ -225,51 +199,6 @@ namespace ml_prm
             }
             if(m_collider != null)
                 RemoveGameCollision();
-        }
-
-        void Attach(ContactSender p_sender)
-        {
-            if(!m_attached && (m_collider != null) && (m_rigidBody != null) && !ms_attachedSenders.Contains(p_sender))
-            {
-                m_attachedSender = p_sender;
-
-                GameObject l_attachPoint = new GameObject("[AttachPoint]");
-                l_attachPoint.layer = CVRLayers.Default;
-                m_attachTransform = l_attachPoint.transform;
-                m_attachTransform.parent = p_sender.transform;
-
-                Rigidbody l_body = l_attachPoint.AddComponent<Rigidbody>();
-                l_body.isKinematic = true;
-                l_body.detectCollisions = false;
-
-                m_attachJoint = this.gameObject.AddComponent<FixedJoint>();
-                m_attachJoint.connectedBody = l_body;
-                m_attachJoint.breakForce = Mathf.Infinity;
-                m_attachJoint.breakTorque = Mathf.Infinity;
-
-                ms_attachedSenders.Add(p_sender);
-                m_attached = true;
-            }
-        }
-
-        public void Detach()
-        {
-            if(m_attached)
-            {
-                if(m_attachTransform != null)
-                    Object.Destroy(m_attachTransform.gameObject);
-                m_attachTransform = null;
-
-                if(m_attachJoint != null)
-                    Object.Destroy(m_attachJoint);
-                m_attachJoint = null;
-
-                if(!ReferenceEquals(m_attachedSender, null))
-                    ms_attachedSenders.Remove(m_attachedSender);
-                m_attachedSender = null;
-
-                m_attached = false;
-            }
         }
 
         void RemoveGameCollision()

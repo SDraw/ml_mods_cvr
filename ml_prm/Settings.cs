@@ -28,38 +28,38 @@ namespace ml_prm
             RecoverDelay,
             Slipperiness,
             Bounciness,
-            ViewVelocity,
             JumpRecover,
             Buoyancy,
             FallDamage,
             FallLimit,
-            GestureGrab,
             ImpactSounds,
             ImpactSync,
             ImpactVolume
         }
 
-        public static bool Hotkey { get; private set; } = true;
-        public static KeyCode HotkeyKey { get; private set; } = KeyCode.R;
-        public static float VelocityMultiplier { get; private set; } = 2f;
-        public static float MovementDrag { get; private set; } = 2f;
-        public static float AngularDrag { get; private set; } = 2f;
-        public static bool Gravity { get; private set; } = true;
-        public static bool PointersReaction { get; private set; } = true;
-        public static bool CombatReaction { get; private set; } = true;
-        public static bool AutoRecover { get; private set; } = false;
-        public static float RecoverDelay { get; private set; } = 3f;
-        public static bool Slipperiness { get; private set; } = false;
-        public static bool Bounciness { get; private set; } = false;
-        public static bool ViewVelocity { get; private set; } = false;
-        public static bool JumpRecover { get; private set; } = false;
-        public static bool Buoyancy { get; private set; } = true;
-        public static bool FallDamage { get; private set; } = true;
-        public static float FallLimit { get; private set; } = 9.899494f;
-        public static bool GestureGrab { get; private set; } = false;
-        public static bool ImpactSounds { get; private set; } = true;
-        public static bool ImpactSync { get; private set; } = true;
-        public static float ImpactVolume { get; private set; } = 0.25f;
+        static bool ms_ready = false;
+        static MelonLoader.MelonPreferences_Category ms_category = null;
+        static List<MelonLoader.MelonPreferences_Entry> ms_entries = null;
+
+        static bool ms_hotkey = true;
+        static KeyCode ms_hotkeyKey = KeyCode.R;
+        static float ms_velocityMultiplier = 2f;
+        static float ms_movementDrag = 1f;
+        static float ms_angularDrag = 1f;
+        static bool ms_gravity = true;
+        static bool ms_buoyancy = true;
+        static bool ms_pointersReaction = true;
+        static bool ms_combatReaction = true;
+        static bool ms_autoRecover = false;
+        static bool ms_jumpRecover = false;
+        static float ms_recoverDelay = 3f;
+        static bool ms_slipperiness = false;
+        static bool ms_bounciness = false;
+        static bool ms_fallDamage = true;
+        static float ms_fallLimit = 9.899494f;
+        static bool ms_impactSounds = true;
+        static bool ms_impactSync = true;
+        static int ms_impactVolume = 25;
 
         public static readonly SettingEvent<bool> OnHotkeyChanged = new SettingEvent<bool>();
         public static readonly SettingEvent<KeyCode> OnHotkeyKeyChanged = new SettingEvent<KeyCode>();
@@ -83,61 +83,65 @@ namespace ml_prm
         public static readonly SettingEvent<bool> OnImpactSyncChanged = new SettingEvent<bool>();
         public static readonly SettingEvent<float> OnImpactVolumeChanged = new SettingEvent<float>();
 
-        static MelonLoader.MelonPreferences_Category ms_category = null;
-        static List<MelonLoader.MelonPreferences_Entry> ms_entries = null;
-
         internal static void Init()
         {
-            ms_category = MelonLoader.MelonPreferences.CreateCategory("PRM", "Player Ragdoll Mod");
+            if(ms_ready)
+                return;
+
+            ms_category = MelonLoader.MelonPreferences.CreateCategory("PlayerRagdollMod", "Player Ragdoll Mod");
 
             ms_entries = new List<MelonLoader.MelonPreferences_Entry>()
             {
-                ms_category.CreateEntry(ModSetting.Hotkey.ToString(), Hotkey, null, null, true),
-                ms_category.CreateEntry(ModSetting.HotkeyKey.ToString(), HotkeyKey, "Hotkey"),
-                ms_category.CreateEntry(ModSetting.VelocityMultiplier.ToString(), VelocityMultiplier, null, null, true),
-                ms_category.CreateEntry(ModSetting.MovementDrag.ToString(), MovementDrag, null, null, true),
-                ms_category.CreateEntry(ModSetting.AngularDrag.ToString(), AngularDrag, null, null, true),
-                ms_category.CreateEntry(ModSetting.Gravity.ToString(), Gravity, null, null, true),
-                ms_category.CreateEntry(ModSetting.PointersReaction.ToString(), PointersReaction, null, null, true),
-                ms_category.CreateEntry(ModSetting.CombatReaction.ToString(), CombatReaction, null, null, true),
-                ms_category.CreateEntry(ModSetting.AutoRecover.ToString(), AutoRecover, null, null, true),
-                ms_category.CreateEntry(ModSetting.RecoverDelay.ToString(), RecoverDelay, null, null, true),
-                ms_category.CreateEntry(ModSetting.Slipperiness.ToString(), Slipperiness, null, null, true),
-                ms_category.CreateEntry(ModSetting.Bounciness.ToString(), Bounciness, null, null, true),
-                ms_category.CreateEntry(ModSetting.ViewVelocity.ToString(), ViewVelocity, null, null, true),
-                ms_category.CreateEntry(ModSetting.JumpRecover.ToString(), JumpRecover, null, null, true),
-                ms_category.CreateEntry(ModSetting.Buoyancy.ToString(), Buoyancy, null, null, true),
-                ms_category.CreateEntry(ModSetting.FallDamage.ToString(), FallDamage, null, null, true),
-                ms_category.CreateEntry(ModSetting.FallLimit.ToString(), FallLimit, null, null, true),
-                ms_category.CreateEntry(ModSetting.GestureGrab.ToString(), GestureGrab, null, null, true),
-                ms_category.CreateEntry(ModSetting.ImpactSounds.ToString(), ImpactSounds, null, null, true),
-                ms_category.CreateEntry(ModSetting.ImpactSync.ToString(), ImpactSync, null, null, true),
-                ms_category.CreateEntry(ModSetting.ImpactVolume.ToString(), ImpactVolume, null, null, true)
+                ms_category.CreateEntry(ModSetting.Hotkey.ToString(), ms_hotkey, null, null, true),
+                ms_category.CreateEntry(ModSetting.HotkeyKey.ToString(), ms_hotkeyKey, "Hotkey"),
+                ms_category.CreateEntry(ModSetting.VelocityMultiplier.ToString(), ms_velocityMultiplier, null, null, true),
+                ms_category.CreateEntry(ModSetting.MovementDrag.ToString(), ms_movementDrag, null, null, true),
+                ms_category.CreateEntry(ModSetting.AngularDrag.ToString(), ms_angularDrag, null, null, true),
+                ms_category.CreateEntry(ModSetting.Gravity.ToString(), ms_gravity, null, null, true),
+                ms_category.CreateEntry(ModSetting.PointersReaction.ToString(), ms_pointersReaction, null, null, true),
+                ms_category.CreateEntry(ModSetting.CombatReaction.ToString(), ms_combatReaction, null, null, true),
+                ms_category.CreateEntry(ModSetting.AutoRecover.ToString(), ms_autoRecover, null, null, true),
+                ms_category.CreateEntry(ModSetting.RecoverDelay.ToString(), ms_recoverDelay, null, null, true),
+                ms_category.CreateEntry(ModSetting.Slipperiness.ToString(), ms_slipperiness, null, null, true),
+                ms_category.CreateEntry(ModSetting.Bounciness.ToString(), ms_bounciness, null, null, true),
+                ms_category.CreateEntry(ModSetting.JumpRecover.ToString(), ms_jumpRecover, null, null, true),
+                ms_category.CreateEntry(ModSetting.Buoyancy.ToString(), ms_buoyancy, null, null, true),
+                ms_category.CreateEntry(ModSetting.FallDamage.ToString(), ms_fallDamage, null, null, true),
+                ms_category.CreateEntry(ModSetting.FallLimit.ToString(), ms_fallLimit, null, null, true),
+                ms_category.CreateEntry(ModSetting.ImpactSounds.ToString(), ms_impactSounds, null, null, true),
+                ms_category.CreateEntry(ModSetting.ImpactSync.ToString(), ms_impactSync, null, null, true),
+                ms_category.CreateEntry(ModSetting.ImpactVolume.ToString(), ms_impactVolume, null, null, true)
             };
 
             ms_entries[(int)ModSetting.HotkeyKey].OnEntryValueChangedUntyped.Subscribe(OnMelonSettingSave_HotkeyKey);
 
-            Hotkey = (bool)ms_entries[(int)ModSetting.Hotkey].BoxedValue;
-            HotkeyKey = (KeyCode)ms_entries[(int)ModSetting.HotkeyKey].BoxedValue;
-            VelocityMultiplier = Mathf.Clamp((float)ms_entries[(int)ModSetting.VelocityMultiplier].BoxedValue, 1f, 50f);
-            MovementDrag = Mathf.Clamp((float)ms_entries[(int)ModSetting.MovementDrag].BoxedValue, 0f, 50f);
-            AngularDrag = Mathf.Clamp((float)ms_entries[(int)ModSetting.AngularDrag].BoxedValue, 0f, 50f);
-            Gravity = (bool)ms_entries[(int)ModSetting.Gravity].BoxedValue;
-            PointersReaction = (bool)ms_entries[(int)ModSetting.PointersReaction].BoxedValue;
-            CombatReaction = (bool)ms_entries[(int)ModSetting.CombatReaction].BoxedValue;
-            AutoRecover = (bool)ms_entries[(int)ModSetting.AutoRecover].BoxedValue;
-            RecoverDelay = Mathf.Clamp((float)ms_entries[(int)ModSetting.RecoverDelay].BoxedValue, 1f, 10f);
-            Slipperiness = (bool)ms_entries[(int)ModSetting.Slipperiness].BoxedValue;
-            Bounciness = (bool)ms_entries[(int)ModSetting.Bounciness].BoxedValue;
-            ViewVelocity = (bool)ms_entries[(int)ModSetting.ViewVelocity].BoxedValue;
-            JumpRecover = (bool)ms_entries[(int)ModSetting.JumpRecover].BoxedValue;
-            Buoyancy = (bool)ms_entries[(int)ModSetting.Buoyancy].BoxedValue;
-            FallDamage = (bool)ms_entries[(int)ModSetting.FallDamage].BoxedValue;
-            FallLimit = Mathf.Clamp((float)ms_entries[(int)ModSetting.FallLimit].BoxedValue, 4.5f, 44.5f);
-            GestureGrab = (bool)ms_entries[(int)ModSetting.GestureGrab].BoxedValue;
-            ImpactSounds = (bool)ms_entries[(int)ModSetting.ImpactSounds].BoxedValue;
-            ImpactSync = (bool)ms_entries[(int)ModSetting.ImpactSync].BoxedValue;
-            ImpactVolume = Mathf.Clamp((float)ms_entries[(int)ModSetting.ImpactVolume].BoxedValue, 0f, 1f);
+            ms_hotkey = (bool)ms_entries[(int)ModSetting.Hotkey].BoxedValue;
+            ms_hotkeyKey = (KeyCode)ms_entries[(int)ModSetting.HotkeyKey].BoxedValue;
+            ms_velocityMultiplier = Mathf.Clamp((float)ms_entries[(int)ModSetting.VelocityMultiplier].BoxedValue, 1f, 50f);
+            ms_movementDrag = Mathf.Clamp((float)ms_entries[(int)ModSetting.MovementDrag].BoxedValue, 0f, 50f);
+            ms_angularDrag = Mathf.Clamp((float)ms_entries[(int)ModSetting.AngularDrag].BoxedValue, 0f, 50f);
+            ms_gravity = (bool)ms_entries[(int)ModSetting.Gravity].BoxedValue;
+            ms_pointersReaction = (bool)ms_entries[(int)ModSetting.PointersReaction].BoxedValue;
+            ms_combatReaction = (bool)ms_entries[(int)ModSetting.CombatReaction].BoxedValue;
+            ms_autoRecover = (bool)ms_entries[(int)ModSetting.AutoRecover].BoxedValue;
+            ms_recoverDelay = Mathf.Clamp((float)ms_entries[(int)ModSetting.RecoverDelay].BoxedValue, 1f, 10f);
+            ms_slipperiness = (bool)ms_entries[(int)ModSetting.Slipperiness].BoxedValue;
+            ms_bounciness = (bool)ms_entries[(int)ModSetting.Bounciness].BoxedValue;
+            ms_jumpRecover = (bool)ms_entries[(int)ModSetting.JumpRecover].BoxedValue;
+            ms_buoyancy = (bool)ms_entries[(int)ModSetting.Buoyancy].BoxedValue;
+            ms_fallDamage = (bool)ms_entries[(int)ModSetting.FallDamage].BoxedValue;
+            ms_fallLimit = Mathf.Clamp((float)ms_entries[(int)ModSetting.FallLimit].BoxedValue, 4.5f, 44.5f);
+            ms_impactSounds = (bool)ms_entries[(int)ModSetting.ImpactSounds].BoxedValue;
+            ms_impactSync = (bool)ms_entries[(int)ModSetting.ImpactSync].BoxedValue;
+            ms_impactVolume = Mathf.Clamp((int)ms_entries[(int)ModSetting.ImpactVolume].BoxedValue, 0, 100);
+
+            ms_ready = true;
+        }
+
+        static void UpdateEntry<T>(ModSetting p_setting, T p_value)
+        {
+            if(ms_entries != null)
+                ms_entries[(int)p_setting].BoxedValue = p_value;
         }
 
         static void OnMelonSettingSave_HotkeyKey(object p_oldValue, object p_newValue)
@@ -156,161 +160,211 @@ namespace ml_prm
             }
         }
 
-        public static void SetSetting(ModSetting p_settings, object p_value)
+        public static bool Hotkey
         {
-            try
+            get => ms_hotkey;
+            set
             {
-                switch(p_settings)
-                {
-                    // Booleans
-                    case ModSetting.Hotkey:
-                    {
-                        Hotkey = (bool)p_value;
-                        OnHotkeyChanged.Invoke(Hotkey);
-                    }
-                    break;
-
-                    case ModSetting.Gravity:
-                    {
-                        Gravity = (bool)p_value;
-                        OnGravityChanged.Invoke(Gravity);
-                    }
-                    break;
-
-                    case ModSetting.PointersReaction:
-                    {
-                        PointersReaction = (bool)p_value;
-                        OnPointersReactionChanged.Invoke(PointersReaction);
-                    }
-                    break;
-
-                    case ModSetting.CombatReaction:
-                    {
-                        CombatReaction = (bool)p_value;
-                        OnCombatReactionChanged.Invoke(CombatReaction);
-                    }
-                    break;
-
-                    case ModSetting.AutoRecover:
-                    {
-                        AutoRecover = (bool)p_value;
-                        OnAutoRecoverChanged.Invoke(AutoRecover);
-                    }
-                    break;
-
-                    case ModSetting.Slipperiness:
-                    {
-                        Slipperiness = (bool)p_value;
-                        OnSlipperinessChanged.Invoke(Slipperiness);
-                    }
-                    break;
-
-                    case ModSetting.Bounciness:
-                    {
-                        Bounciness = (bool)p_value;
-                        OnBouncinessChanged.Invoke(Bounciness);
-                    }
-                    break;
-
-                    case ModSetting.ViewVelocity:
-                    {
-                        ViewVelocity = (bool)p_value;
-                        OnViewVelocityChanged.Invoke(ViewVelocity);
-                    }
-                    break;
-
-                    case ModSetting.JumpRecover:
-                    {
-                        JumpRecover = (bool)p_value;
-                        OnJumpRecoverChanged.Invoke(JumpRecover);
-                    }
-                    break;
-
-                    case ModSetting.Buoyancy:
-                    {
-                        Buoyancy = (bool)p_value;
-                        OnBuoyancyChanged.Invoke(Buoyancy);
-                    }
-                    break;
-
-                    case ModSetting.FallDamage:
-                    {
-                        FallDamage = (bool)p_value;
-                        OnFallDamageChanged.Invoke(FallDamage);
-                    }
-                    break;
-
-                    case ModSetting.GestureGrab:
-                    {
-                        GestureGrab = (bool)p_value;
-                        OnGestureGrabChanged.Invoke(GestureGrab);
-                    }
-                    break;
-
-                    case ModSetting.ImpactSounds:
-                    {
-                        ImpactSounds = (bool)p_value;
-                        OnImpactSoundsChanged.Invoke(ImpactSounds);
-                    }
-                    break;
-
-                    case ModSetting.ImpactSync:
-                    {
-                        ImpactSync = (bool)p_value;
-                        OnImpactSyncChanged.Invoke(ImpactSync);
-                    }
-                    break;
-
-                    // Floats
-                    case ModSetting.VelocityMultiplier:
-                    {
-                        VelocityMultiplier = (float)p_value;
-                        OnVelocityMultiplierChanged.Invoke(VelocityMultiplier);
-                    }
-                    break;
-
-                    case ModSetting.MovementDrag:
-                    {
-                        MovementDrag = (float)p_value;
-                        OnMovementDragChanged.Invoke(MovementDrag);
-                    }
-                    break;
-
-                    case ModSetting.AngularDrag:
-                    {
-                        AngularDrag = (float)p_value;
-                        OnAngularDragChanged.Invoke(AngularDrag);
-                    }
-                    break;
-
-                    case ModSetting.RecoverDelay:
-                    {
-                        RecoverDelay = (float)p_value;
-                        OnRecoverDelayChanged.Invoke(RecoverDelay);
-                    }
-                    break;
-
-                    case ModSetting.FallLimit:
-                    {
-                        FallLimit = (float)p_value;
-                        OnFallLimitChanged.Invoke(FallLimit);
-                    }
-                    break;
-
-                    case ModSetting.ImpactVolume:
-                    {
-                        ImpactVolume = (float)p_value;
-                        OnImpactVolumeChanged.Invoke(ImpactVolume);
-                    }
-                    break;
-                }
-
-                if(ms_entries != null)
-                    ms_entries[(int)p_settings].BoxedValue = p_value;
+                ms_hotkey = value;
+                OnHotkeyChanged.Invoke(ms_hotkey);
+                UpdateEntry(ModSetting.Hotkey, ms_hotkey);
             }
-            catch(Exception e)
+        }
+
+        public static KeyCode HotkeyKey
+        {
+            get => ms_hotkeyKey;
+            set
             {
-                MelonLoader.MelonLogger.Error(e);
+                ms_hotkeyKey = value;
+                OnHotkeyKeyChanged.Invoke(ms_hotkeyKey);
+                UpdateEntry(ModSetting.HotkeyKey, ms_hotkeyKey);
+            }
+        }
+
+        public static float VelocityMultiplier
+        {
+            get => ms_velocityMultiplier;
+            set
+            {
+                ms_velocityMultiplier = Mathf.Clamp(value, 1f, 50f);
+                OnVelocityMultiplierChanged.Invoke(ms_velocityMultiplier);
+                UpdateEntry(ModSetting.VelocityMultiplier, ms_velocityMultiplier);
+            }
+        }
+
+        public static float MovementDrag
+        {
+            get => ms_movementDrag;
+            set
+            {
+                ms_movementDrag = Mathf.Clamp(value, 0f, 50f);
+                OnMovementDragChanged.Invoke(ms_movementDrag);
+                UpdateEntry(ModSetting.MovementDrag, ms_movementDrag);
+            }
+        }
+        public static float AngularDrag
+        {
+            get => ms_angularDrag;
+            set
+            {
+                ms_angularDrag = Mathf.Clamp(value, 0f, 50f);
+                OnAngularDragChanged.Invoke(ms_angularDrag);
+                UpdateEntry(ModSetting.AngularDrag, ms_angularDrag);
+            }
+        }
+
+        public static bool Gravity
+        {
+            get => ms_gravity;
+            set
+            {
+                ms_gravity = value;
+                OnGravityChanged.Invoke(ms_gravity);
+                UpdateEntry(ModSetting.Gravity, ms_gravity);
+            }
+        }
+
+        public static bool PointersReaction
+        {
+            get => ms_pointersReaction;
+            set
+            {
+                ms_pointersReaction = value;
+                OnPointersReactionChanged.Invoke(ms_pointersReaction);
+                UpdateEntry(ModSetting.PointersReaction, ms_pointersReaction);
+            }
+        }
+
+        public static bool CombatReaction
+        {
+            get => ms_combatReaction;
+            set
+            {
+                ms_combatReaction = value;
+                OnCombatReactionChanged.Invoke(ms_combatReaction);
+                UpdateEntry(ModSetting.CombatReaction, ms_combatReaction);
+            }
+        }
+
+        public static bool AutoRecover
+        {
+            get => ms_autoRecover;
+            set
+            {
+                ms_autoRecover = value;
+                OnAutoRecoverChanged.Invoke(ms_autoRecover);
+                UpdateEntry(ModSetting.AutoRecover, ms_autoRecover);
+            }
+        }
+
+        public static float RecoverDelay
+        {
+            get => ms_recoverDelay;
+            set
+            {
+                ms_recoverDelay = Mathf.Clamp(value, 1f, 10f);
+                OnRecoverDelayChanged.Invoke(ms_recoverDelay);
+                UpdateEntry(ModSetting.RecoverDelay, ms_recoverDelay);
+            }
+        }
+
+        public static bool Slipperiness
+        {
+            get => ms_slipperiness;
+            set
+            {
+                ms_slipperiness = value;
+                OnSlipperinessChanged.Invoke(ms_slipperiness);
+                UpdateEntry(ModSetting.Slipperiness, ms_slipperiness);
+            }
+        }
+
+        public static bool Bounciness
+        {
+            get => ms_bounciness;
+            set
+            {
+                ms_bounciness = value;
+                OnBouncinessChanged.Invoke(ms_bounciness);
+                UpdateEntry(ModSetting.Bounciness, ms_bounciness);
+            }
+        }
+
+        public static bool JumpRecover
+        {
+            get => ms_jumpRecover;
+            set
+            {
+                ms_jumpRecover = value;
+                OnJumpRecoverChanged.Invoke(ms_jumpRecover);
+                UpdateEntry(ModSetting.JumpRecover, ms_jumpRecover);
+            }
+        }
+
+        public static bool Buoyancy
+        {
+            get => ms_buoyancy;
+            set
+            {
+                ms_buoyancy = value;
+                OnBuoyancyChanged.Invoke(ms_buoyancy);
+                UpdateEntry(ModSetting.Buoyancy, ms_buoyancy);
+            }
+        }
+
+        public static bool FallDamage
+        {
+            get => ms_fallDamage;
+            set
+            {
+                ms_fallDamage = value;
+                OnFallDamageChanged.Invoke(ms_fallDamage);
+                UpdateEntry(ModSetting.FallDamage, ms_fallDamage);
+            }
+        }
+
+        public static float FallLimit
+        {
+            get => ms_fallLimit;
+            set
+            {
+                ms_fallLimit = Mathf.Clamp(value, 4.5f, 44.5f);
+                OnFallLimitChanged.Invoke(ms_fallLimit);
+                UpdateEntry(ModSetting.FallLimit, ms_fallLimit);
+            }
+        }
+
+        public static bool ImpactSounds
+        {
+            get => ms_impactSounds;
+            set
+            {
+                ms_impactSounds = value;
+                OnImpactSoundsChanged.Invoke(ms_impactSounds);
+                UpdateEntry(ModSetting.ImpactSounds, ms_impactSounds);
+            }
+        }
+
+        public static bool ImpactSync
+        {
+            get => ms_impactSync;
+            set
+            {
+                ms_impactSync = value;
+                OnImpactSyncChanged.Invoke(ms_impactSync);
+                UpdateEntry(ModSetting.ImpactSync, ms_impactSync);
+            }
+        }
+
+        public static int ImpactVolume
+        {
+            get => ms_impactVolume;
+            set
+            {
+                ms_impactVolume = Mathf.Clamp(value, 0, 100);
+                OnImpactVolumeChanged.Invoke(ms_impactVolume);
+                UpdateEntry(ModSetting.ImpactVolume, ms_impactVolume);
             }
         }
     }

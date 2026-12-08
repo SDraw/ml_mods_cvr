@@ -6,16 +6,14 @@ using System.Security.Cryptography;
 
 namespace ml_lme
 {
-    static class DependenciesHandler
+    internal static partial class ResourcesHandler
     {
-        readonly static string ms_namespace = typeof(DependenciesHandler).Namespace;
-
         static readonly List<string> ms_libraries = new List<string>()
         {
             "LeapC.dll"
         };
 
-        public static void ExtractDependencies()
+        internal static void ExtractLibraries()
         {
             Assembly l_assembly = Assembly.GetExecutingAssembly();
 

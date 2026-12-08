@@ -9,12 +9,12 @@ namespace ml_amt
 
         public override void OnInitializeMelon()
         {
-            GameEvents.Init(HarmonyInstance);
+            Settings.Init();
         }
 
         public override void OnLateInitializeMelon()
         {
-            Settings.Init();
+            MenuUI.Init();
             MelonLoader.MelonCoroutines.Start(WaitForRootLogic());
         }
 

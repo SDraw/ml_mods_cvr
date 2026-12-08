@@ -50,7 +50,7 @@ namespace ml_lme
             m_leapElbowRight.localPosition = Vector3.zero;
             m_leapElbowRight.localRotation = Quaternion.identity;
 
-            m_leapControllerModel = AssetsHandler.GetAsset("assets/models/leapmotion/leap_motion_1_0.obj");
+            m_leapControllerModel = ResourcesHandler.GetAsset("assets/models/leapmotion/leap_motion_1_0.obj");
             if(m_leapControllerModel != null)
             {
                 m_leapControllerModel.name = "LeapModel";
@@ -59,7 +59,7 @@ namespace ml_lme
                 m_leapControllerModel.transform.localRotation = Quaternion.identity;
             }
 
-            m_leapHands = AssetsHandler.GetAsset("assets/models/leaphands/leaphands.prefab");
+            m_leapHands = ResourcesHandler.GetAsset("assets/models/leaphands/leaphands.prefab");
             if(m_leapHands != null)
             {
                 m_leapHands.name = "LeapHands";

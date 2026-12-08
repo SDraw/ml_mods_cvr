@@ -1,11 +1,13 @@
 using ABI.CCK.Components;
 using ABI_RC.Core.InteractionSystem;
 using ABI_RC.Core.Player;
+using ABI_RC.Core.Util.AnimatorManager;
 using ABI_RC.Systems.GameEventSystem;
 using ABI_RC.Systems.VRModeSwitch;
 using RootMotion.FinalIK;
 using System.Collections;
 using UnityEngine;
+using static ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager;
 
 namespace ml_pam
 {
@@ -49,8 +51,9 @@ namespace ml_pam
         HandState m_rightHandState = HandState.Empty;
         Vector2 m_handsWeights;
 
-        AvatarBoolParameter m_leftHandParameter = null;
-        AvatarBoolParameter m_rightHandParameter = null;
+        AvatarAnimatorManager m_animatorManager = null;
+        AvatarParam m_leftHandParameter = null;
+        AvatarParam m_rightHandParameter = null;
 
         Coroutine m_disableTask = null;
 
@@ -103,8 +106,8 @@ namespace ml_pam
 
             CVRGameEventSystem.Avatar.OnLocalAvatarClear.AddListener(this.OnAvatarClear);
             CVRGameEventSystem.Avatar.OnLocalAvatarLoad.AddListener(this.OnAvatarSetup);
+            CVRGameEventSystem.Avatar.OnLocalAvatarHeightScale.AddListener(this.OnIKScaling);
             GameEvents.OnAvatarReuse.AddListener(this.OnAvatarReuse);
-            GameEvents.OnIKScaling.AddListener(this.OnIKScaling);
             GameEvents.OnPickupGrab.AddListener(this.OnPickupGrab);
             GameEvents.OnPickupDrop.AddListener(this.OnPickupDrop);
 
@@ -152,8 +155,8 @@ namespace ml_pam
 
             CVRGameEventSystem.Avatar.OnLocalAvatarClear.RemoveListener(this.OnAvatarClear);
             CVRGameEventSystem.Avatar.OnLocalAvatarLoad.RemoveListener(this.OnAvatarSetup);
+            CVRGameEventSystem.Avatar.OnLocalAvatarHeightScale.RemoveListener(this.OnIKScaling);
             GameEvents.OnAvatarReuse.RemoveListener(this.OnAvatarReuse);
-            GameEvents.OnIKScaling.RemoveListener(this.OnIKScaling);
             GameEvents.OnPickupGrab.RemoveListener(this.OnPickupGrab);
             GameEvents.OnPickupDrop.RemoveListener(this.OnPickupDrop);
 
@@ -205,8 +208,10 @@ namespace ml_pam
             UpdateArmIK(m_armIKLeft, m_handsWeights.x);
             UpdateArmIK(m_armIKRight, m_handsWeights.y);
 
-            m_leftHandParameter?.SetValue(m_leftHandState != HandState.Empty);
-            m_rightHandParameter?.SetValue(m_rightHandState != HandState.Empty);
+            if(m_leftHandParameter != null)
+               m_animatorManager.SetParameter(m_leftHandParameter.name, m_leftHandState != HandState.Empty);
+            if(m_rightHandParameter != null)
+                m_animatorManager.SetParameter(m_rightHandParameter.name, m_rightHandState != HandState.Empty);
 
             if(m_leftHandState != HandState.Empty)
             {
@@ -344,6 +349,8 @@ namespace ml_pam
                 m_armIKLeft = null;
                 m_armIKRight = null;
                 m_armsLength.Set(0f, 0f, 0f, 0f);
+
+                m_animatorManager = null;
                 m_leftHandParameter = null;
                 m_rightHandParameter = null;
             }
@@ -397,12 +404,15 @@ namespace ml_pam
                     }
                 }
 
-                m_leftHandParameter = new AvatarBoolParameter("LeftHandExtended", PlayerSetup.Instance.AnimatorManager);
-                m_rightHandParameter = new AvatarBoolParameter("RightHandExtended", PlayerSetup.Instance.AnimatorManager);
+                m_animatorManager = PlayerSetup.Instance.AnimatorManager;
+                if(!m_animatorManager.Parameters.TryGetValue("LeftHandExtended", out m_leftHandParameter))
+                    m_animatorManager.Parameters.TryGetValue("#LeftHandExtended", out m_leftHandParameter);
+                if(!m_animatorManager.Parameters.TryGetValue("RightHandExtended", out m_rightHandParameter))
+                    m_animatorManager.Parameters.TryGetValue("#RightHandExtended", out m_rightHandParameter);
 
                 OnEnabledChanged(Settings.Enabled);
                 OnGrabOffsetChanged(Settings.GrabOffset);
-                OnIKScaling(1f); // Reset scaling, game doesn't do this anymore on avatar switch
+                OnIKScaling(1f, 1f);
             }
             catch(System.Exception e)
             {
@@ -467,7 +477,7 @@ namespace ml_pam
             }
         }
 
-        void OnIKScaling(float p_relation)
+        void OnIKScaling(float p_height, float p_relation)
         {
             if(m_root != null)
                 m_root.localScale = Vector3.one * p_relation;
