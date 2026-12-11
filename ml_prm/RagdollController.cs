@@ -55,8 +55,8 @@ namespace ml_prm
         float m_downTime = float.MinValue;
 
         Vector3 m_lastRagdollPosition;
-        Vector3 m_lastSeatPositon;
-        Vector3 m_seatVelocity;
+        Vector3 m_lastPosition;
+        Vector3 m_velocity;
         Plane m_playerPlane;
 
         internal RagdollController()
@@ -165,6 +165,14 @@ namespace ml_prm
         {
             if(m_avatarReady)
             {
+                // Calculate velocity, because BBCC doesn't calculate velocity while standing on moving objects
+                if(!m_ragdolled)
+                {
+                    Vector3 l_pos = PlayerSetup.Instance.transform.position;
+                    m_velocity = (l_pos - m_lastPosition) / Time.deltaTime;
+                    m_lastPosition = l_pos;
+                }
+
                 if(!m_ragdolled && Settings.FallDamage && !BetterBetterCharacterController.Instance.IsFlying() && !BetterBetterCharacterController.Instance.IsSitting())
                 {
                     bool l_grounded = BetterBetterCharacterController.Instance.IsGrounded();
@@ -173,17 +181,6 @@ namespace ml_prm
                         Ragdoll();
 
                     m_inAir = !(l_grounded || l_inWater);
-                }
-
-                if(!m_ragdolled && BetterBetterCharacterController.Instance.IsSitting()) // Those seats without velocity, smh
-                {
-                    CVRSeat l_seat = BetterBetterCharacterController.Instance.GetCurrentSeat();
-                    if(l_seat != null)
-                    {
-                        Vector3 l_pos = l_seat.transform.position;
-                        m_seatVelocity = (l_pos - m_lastSeatPositon) / Time.deltaTime;
-                        m_lastSeatPositon = l_pos;
-                    }
                 }
 
                 if(m_ragdolled)
@@ -284,6 +281,8 @@ namespace ml_prm
                 m_downTime = float.MinValue;
                 m_puppet.localScale = Vector3.one;
                 m_inAir = false;
+
+                ResetVelocity();
             }
             catch(System.Exception e)
             {
@@ -295,6 +294,8 @@ namespace ml_prm
         {
             try
             {
+                ResetVelocity();
+
                 m_animatorManager = PlayerSetup.Instance.AnimatorManager;
                 if(!m_animatorManager.Parameters.TryGetValue("Ragdolled", out m_ragdolledParameter))
                     m_animatorManager.Parameters.TryGetValue("#Ragdolled", out m_ragdolledParameter);
@@ -444,12 +445,13 @@ namespace ml_prm
 
         void OnSeatPreSit(CVRSeat p_seat)
         {
-            m_lastSeatPositon = p_seat.transform.position;
+            m_lastPosition = p_seat.transform.position;
 
             if(!p_seat.occupied)
             {
                 m_forcedSwitch = true;
                 Unragdoll();
+                ResetVelocity();
                 m_forcedSwitch = false;
                 m_inAir = false;
             }
@@ -459,6 +461,7 @@ namespace ml_prm
         {
             m_forcedSwitch = true;
             Unragdoll();
+            ResetVelocity();
             m_forcedSwitch = false;
             m_inAir = false;
         }
@@ -466,6 +469,7 @@ namespace ml_prm
         void OnWorldPreSpawn()
         {
             Unragdoll();
+            ResetVelocity();
             m_inAir = false;
 
             OnGravityChanged(Settings.Gravity);
@@ -502,6 +506,7 @@ namespace ml_prm
             try
             {
                 m_inAir = false;
+                ResetVelocity();
 
                 if(m_avatarReady && m_ragdolled)
                 {
@@ -619,7 +624,7 @@ namespace ml_prm
         {
             if(m_avatarReady && !m_ragdolled && CanRagdoll())
             {
-                Vector3 l_velocity = (BetterBetterCharacterController.Instance.IsSitting() ? m_seatVelocity : BetterBetterCharacterController.Instance.velocity);
+                Vector3 l_velocity = m_velocity;
                 l_velocity *= (WorldManager.IsSafeWorld() ? Settings.VelocityMultiplier : 1f);
                 l_velocity = Vector3.ClampMagnitude(l_velocity, WorldManager.GetMovementLimit());
 
@@ -709,6 +714,8 @@ namespace ml_prm
 
                 m_downTime = float.MinValue;
 
+                ResetVelocity();
+
                 // Restore rigidbody properties that could be affected by buoyancy
                 OnMovementDragChanged(Settings.MovementDrag);
                 OnAngularDragChanged(Settings.AngularDrag);
@@ -750,6 +757,12 @@ namespace ml_prm
                 m_playerPlane.SetNormalAndPosition(l_up, m_lastRagdollPosition);
             if(m_playerPlane.GetDistanceToPoint(PlayerSetup.Instance.transform.position) < 0f)
                 PlayerSetup.Instance.transform.position = m_playerPlane.ClosestPointOnPlane(PlayerSetup.Instance.transform.position);
+        }
+
+        void ResetVelocity()
+        {
+            m_lastPosition = PlayerSetup.Instance.transform.position;
+            m_velocity = Vector3.zero;
         }
 
         static Transform CloneTransform(Transform p_source, Transform p_parent, string p_name)

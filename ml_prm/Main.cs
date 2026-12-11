@@ -1,4 +1,6 @@
 //using ABI_RC.Core.Util.AssetFiltering;
+using ABI_RC.Core.Util.ContentFiltering;
+using ABI_RC.Systems.GameEventSystem;
 using System;
 using System.Collections;
 
@@ -17,13 +19,17 @@ namespace ml_prm
             GameEvents.Init(HarmonyInstance);
             WorldManager.Init();
             ResourcesHandler.ExtractResources();
+
+            CVRGameEventSystem.Initialization.OnPlayerSetupStart.AddListener(() =>
+            {
+                ContentProfiles.Allow(typeof(RagdollToggle), AllowedIn.LocalAvatar);
+            });
         }
 
         public override void OnLateInitializeMelon()
         {
             MenuUI.Init();
             MelonLoader.MelonCoroutines.Start(WaitForRootLogic());
-            //MelonLoader.MelonCoroutines.Start(WaitForWhitelist());
         }
 
         IEnumerator WaitForRootLogic()
@@ -35,14 +41,6 @@ namespace ml_prm
             m_soundManager = new SoundManager(m_controller.transform);
             m_soundManager.LoadSounds();
         }
-
-        //IEnumerator WaitForWhitelist()
-        //{
-        //    // Whitelist the toggle script
-        //    while(SharedFilter.LocalComponentWhitelist == null)
-        //        yield return null;
-        //    SharedFilter.LocalComponentWhitelist.Add(typeof(RagdollToggle));
-        //}
 
         public override void OnDeinitializeMelon()
         {

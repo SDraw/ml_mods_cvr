@@ -21,10 +21,8 @@ namespace ml_prm
 
         public static void ClearFluidVolumes(this BetterBetterCharacterController p_instance) => (ms_touchingVolumes?.GetValue(p_instance) as List<FluidVolume>)?.Clear();
 
-        public static bool IsReady(this PhysicsInfluencer p_instance)
-        {
-            return ((ms_referencePoints.GetValue(p_instance) as List<Vector3>).Count > 0);
-        }
+        public static bool IsReady(this PhysicsInfluencer p_instance) => ((ms_referencePoints.GetValue(p_instance) as List<Vector3>).Count > 0);
+
         public static void ClearFluidVolumes(this PhysicsInfluencer p_instance)
         {
             (ms_influencerTouchingVolumes.GetValue(p_instance) as List<FluidVolume>)?.Clear();
